@@ -1,0 +1,16 @@
+name: Feature request
+description: Suggest an addition to the template
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What you are trying to do that the template does not cover.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: How it could work, including any cost or upgrade impact.

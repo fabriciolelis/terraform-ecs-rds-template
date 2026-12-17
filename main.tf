@@ -15,6 +15,7 @@ module "vpc" {
   public_subnets     = var.public_subnets
   availability_zones = var.availability_zones
   environment        = var.environment
+  single_nat_gateway = var.single_nat_gateway
 }
 
 module "security_groups" {
@@ -39,23 +40,23 @@ module "alb" {
   subnets              = module.vpc.public_subnets
   environment          = var.environment
   alb_security_groups  = [module.security_groups.alb]
-  alb_tls_cert_arn     = var.tsl_certificate_arn
+  alb_tls_cert_arn     = var.alb_certificate_arn
   health_check_path    = var.health_check_path
   origin_verify_secret = random_password.origin_verify.result
 }
 
 
-module "s3-admin-front" {
+module "frontend" {
   source               = "./modules/s3"
   zone_id              = var.zone_id
   bucket_name          = var.admin_front_bucket
   domain_name          = var.admin_front_domain
   api_endpoint         = module.alb.alb_dns_name
-  tsl_certificate_arn  = var.tsl_certificatecloudfront
+  certificate_arn      = var.cloudfront_certificate_arn
   origin_verify_secret = random_password.origin_verify.result
 }
 
-module "mySQL-rds" {
+module "rds" {
   source              = "./modules/rds"
   name                = var.name
   environment         = var.environment
@@ -88,20 +89,21 @@ module "ecs" {
     },
     {
       name  = "DATABASE_URL",
-      value = module.mySQL-rds.hostname
+      value = module.rds.hostname
     },
     {
       name  = "DATABASE_NAME",
-      value = module.mySQL-rds.database-name
+      value = module.rds.database-name
     },
     {
       name  = "DATABASE_SECRET_ARN",
-      value = module.mySQL-rds.master_user_secret_arn
+      value = module.rds.master_user_secret_arn
     }
   ]
   container_secrets      = var.secrets_values
   aws_ecr_repository_url = module.ecr.aws_ecr_repository_url
-  container_secrets_arns = concat(var.secrets_arn, [module.mySQL-rds.master_user_secret_arn])
+  container_secrets_arns = concat(var.secrets_arn, [module.rds.master_user_secret_arn])
   app_bucket             = var.app_bucket
+  log_retention_days     = var.log_retention_days
 }
 

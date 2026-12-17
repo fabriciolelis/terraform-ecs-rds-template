@@ -39,21 +39,25 @@ resource "aws_route" "public" {
 
 resource "aws_route_table_association" "public" {
   count          = length(var.public_subnets)
-  subnet_id      = element(aws_subnet.public.*.id, count.index)
+  subnet_id      = element(aws_subnet.public[*].id, count.index)
   route_table_id = aws_route_table.public.id
 }
 
+locals {
+  nat_gateway_count = var.single_nat_gateway ? 1 : length(var.private_subnets)
+}
+
 resource "aws_nat_gateway" "main" {
-  count         = length(var.private_subnets)
-  allocation_id = element(aws_eip.nat.*.id, count.index)
-  subnet_id     = element(aws_subnet.public.*.id, count.index)
+  count         = local.nat_gateway_count
+  allocation_id = element(aws_eip.nat[*].id, count.index)
+  subnet_id     = element(aws_subnet.public[*].id, count.index)
   depends_on = [
     aws_internet_gateway.main
   ]
 }
 
 resource "aws_eip" "nat" {
-  count  = length(var.private_subnets)
+  count  = local.nat_gateway_count
   domain = "vpc"
 }
 
@@ -64,15 +68,15 @@ resource "aws_route_table" "private" {
 
 resource "aws_route" "private" {
   count                  = length(compact(var.private_subnets))
-  route_table_id         = element(aws_route_table.private.*.id, count.index)
+  route_table_id         = element(aws_route_table.private[*].id, count.index)
   destination_cidr_block = "0.0.0.0/0"
-  nat_gateway_id         = element(aws_nat_gateway.main.*.id, count.index)
+  nat_gateway_id         = element(aws_nat_gateway.main[*].id, count.index)
 }
 
 resource "aws_route_table_association" "private" {
   count          = length(var.private_subnets)
-  subnet_id      = element(aws_subnet.private.*.id, count.index)
-  route_table_id = element(aws_route_table.private.*.id, count.index)
+  subnet_id      = element(aws_subnet.private[*].id, count.index)
+  route_table_id = element(aws_route_table.private[*].id, count.index)
 }
 
 

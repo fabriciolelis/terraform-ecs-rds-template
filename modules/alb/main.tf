@@ -25,9 +25,10 @@ resource "aws_lb" "main" {
   internal           = false
   load_balancer_type = "application"
   security_groups    = var.alb_security_groups
-  subnets            = var.subnets.*.id
+  subnets            = var.subnets[*].id
 
   enable_deletion_protection = false
+  drop_invalid_header_fields = true
 
   tags = {
     Name        = "${var.name}-alb-${var.environment}"

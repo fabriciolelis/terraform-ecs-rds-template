@@ -1,4 +1,4 @@
-name: Terraform validate
+name: CI
 
 on:
   pull_request:
@@ -58,3 +58,36 @@ jobs:
 
       - name: terraform validate
         run: terraform validate -no-color
+
+  tflint:
+    name: tflint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: v0.66.0
+
+      - name: tflint
+        run: tflint --recursive --config "$GITHUB_WORKSPACE/.tflint.hcl" --format compact
+
+  checkov:
+    name: checkov
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Skipped checks and their reasons live in .checkov.yaml.
+      - name: checkov
+        run: |
+          pipx install checkov==3.4.15
+          checkov --directory . --config-file .checkov.yaml --compact --quiet --skip-download

@@ -128,7 +128,8 @@ resource "aws_ecs_cluster" "main" {
 }
 
 resource "aws_cloudwatch_log_group" "main" {
-  name = "/ecs/${var.name}-task-${var.environment}"
+  name              = "/ecs/${var.name}-task-${var.environment}"
+  retention_in_days = var.log_retention_days
 
   tags = {
     Name        = "${var.name}-task-${var.environment}"
@@ -184,7 +185,7 @@ resource "aws_ecs_service" "main" {
 
   network_configuration {
     security_groups  = var.ecs_service_security_groups
-    subnets          = var.subnets.*.id
+    subnets          = var.subnets[*].id
     assign_public_ip = false
   }
 

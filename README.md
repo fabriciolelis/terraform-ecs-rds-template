@@ -1,5 +1,10 @@
 # Terraform ECS RDS template
 
+[![CI](https://github.com/fabriciolelis/terraform-ecs-rds-template/actions/workflows/ci.yml/badge.svg)](https://github.com/fabriciolelis/terraform-ecs-rds-template/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.10-7B42BC?logo=terraform)
+![AWS provider](https://img.shields.io/badge/aws%20provider-~%3E6.0-FF9900?logo=amazonwebservices)
+
 AWS infrastructure for a containerised application: a private S3 frontend and
 a Fargate API behind one CloudFront distribution, with a MySQL RDS instance in
 private subnets.
@@ -81,12 +86,12 @@ through a security group that accepts traffic only from the tasks.
 These must exist before the first apply:
 
 - A Route 53 public hosted zone for the frontend domain (`zone_id`)
-- An ACM certificate in the stack's region for the ALB (`tsl_certificate_arn`)
+- An ACM certificate in the stack's region for the ALB (`alb_certificate_arn`)
   that covers `admin_front_domain`. CloudFront forwards the viewer's `Host`
   header to the ALB and validates the origin certificate against it, not
   against the ALB's own DNS name
 - An ACM certificate **in `us-east-1`** for CloudFront
-  (`tsl_certificatecloudfront`) — CloudFront accepts certificates from no
+  (`cloudfront_certificate_arn`) — CloudFront accepts certificates from no
   other region
 - Any application secrets in Secrets Manager (`secrets_arn`, `secrets_values`)
 - An S3 bucket for Terraform state
@@ -96,6 +101,12 @@ the master password into a secret it owns, and the ARN is published as an
 output and injected into the container as `DATABASE_SECRET_ARN`.
 
 ## Usage
+
+Copy the example variables and fill in your own values:
+
+```bash
+cp terraform.tfvars.example terraform.tfvars
+```
 
 The backend is a partial configuration, so state settings are supplied at init:
 
@@ -107,11 +118,8 @@ terraform init \
 ```
 
 ```bash
-terraform plan -var="name=demo" -var="environment=prod"
-```
-
-```bash
-terraform apply -var="name=demo" -var="environment=prod"
+terraform plan -out=tfplan
+terraform apply tfplan
 ```
 
 To validate without touching the backend:
@@ -136,19 +144,39 @@ terraform init -backend=false && terraform validate
 | `container_memory` | Memory in MiB for the task | `2048` |
 | `service_desired_count` | Tasks running in parallel | `1` |
 | `health_check_path` | Path the target group polls | `/` |
-| `tsl_certificate_arn` | ACM certificate for the ALB, in the stack's region | placeholder |
-| `tsl_certificatecloudfront` | ACM certificate for CloudFront, in `us-east-1` | placeholder |
+| `alb_certificate_arn` | ACM certificate for the ALB, in the stack's region | placeholder |
+| `cloudfront_certificate_arn` | ACM certificate for CloudFront, in `us-east-1` | placeholder |
 | `zone_id` | Route 53 hosted zone for the frontend domain | placeholder |
 | `admin_front_domain` | Domain name that serves the admin frontend | placeholder |
 | `admin_front_bucket` | Bucket name that stores the admin frontend | placeholder |
 | `app_bucket` | Bucket the application reads and writes; empty grants no access | `""` |
 | `secrets_arn` | Secret ARNs the task is allowed to read | placeholder |
 | `secrets_values` | Secrets injected as environment variables, as `{name, valueFrom}` | placeholder |
+| `single_nat_gateway` | One shared NAT gateway instead of one per AZ | `false` |
+| `log_retention_days` | Days to keep ECS task logs; `0` keeps them forever | `90` |
 
 The `rds` module exposes further variables with safe defaults —
 `instance_class`, `backup_retention_period`, `multi_az`, `deletion_protection`,
-`storage_encrypted`, `monitoring_interval` and others. Set them on the module
-call to override.
+`storage_encrypted`, `monitoring_interval` and others. Set them on the `rds`
+module call to override.
+
+## Cost
+
+The largest fixed costs are the NAT gateways (billed per hour, plus data
+processed), the ALB and the RDS instance. By default the VPC runs one NAT
+gateway per AZ, three in total. For development and staging, set
+`single_nat_gateway = true` to run one; private subnets then lose egress if
+that AZ fails. Check current prices on the
+[AWS pricing pages](https://aws.amazon.com/pricing/) for your region.
+
+## Upgrading to the current version
+
+See [CHANGELOG.md](CHANGELOG.md). In short: rename `tsl_certificate_arn` to
+`alb_certificate_arn` and `tsl_certificatecloudfront` to
+`cloudfront_certificate_arn` wherever you pass them. The renamed module calls
+move their state automatically through `moved` blocks. Run
+`terraform plan` first: it should show in-place updates only (log retention,
+ECR scanning, ALB header handling and rule descriptions).
 
 ## Upgrading from the 2021 template
 
@@ -161,7 +189,7 @@ frontend bucket.
 replaces an RDS instance, and Terraform deletes the old one using the settings
 already in state: `skip_final_snapshot = true` and no deletion protection. The
 database would be deleted with no final snapshot. Set `storage_encrypted =
-false` on the `mySQL-rds` module call; everything else in this version,
+false` on the `rds` module call; everything else in this version,
 including deletion protection, backups and the managed password, applies in
 place. Moving to encrypted storage is then a separate, planned migration:
 snapshot, copy the snapshot with encryption, restore, and cut over.
@@ -193,9 +221,14 @@ done
 | `aws_alb_target_group_arn` | Target group the service registers into |
 | `aws_ecr_repository_url` | Repository to push images to |
 | `ecs_cluster_name` | Cluster name, for deploy tooling |
-| `executionRoleArn` | Role ECS uses to pull images and inject secrets |
-| `taskRoleArn` | Role the application itself runs as |
-| `cloudfront_s3-admin-front_domain` | Distribution domain name |
+| `execution_role_arn` | Role ECS uses to pull images and inject secrets |
+| `task_role_arn` | Role the application itself runs as |
+| `cloudfront_domain_name` | Distribution domain name |
+| `database_secret_arn` | Secret holding the RDS master credentials |
+
+`executionRoleArn`, `taskRoleArn` and `cloudfront_s3-admin-front_domain` are
+still published under their old names and will be removed in the next major
+release.
 
 ## Security posture
 
@@ -245,10 +278,19 @@ reads only from the stack's own region. Two certificates, always.
 ## Known gaps
 
 Not yet configured: CloudFront and ALB access logs, VPC flow logs, a WAF,
-CloudWatch log group retention, ECR tag immutability and scan-on-push, VPC
-endpoints for ECR and Secrets Manager, and service autoscaling. Three NAT
-gateways run by default, one per AZ.
+ECR tag immutability, VPC endpoints for ECR and Secrets Manager, and service
+autoscaling. The matching Checkov checks are listed under "Roadmap" in
+`.checkov.yaml`; each is a good first contribution.
 
 The application connects with the RDS **master** credentials. It should have
 its own database user with only the privileges it needs, with that user's
 secret passed in place of `DATABASE_SECRET_ARN`.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). CI runs `terraform fmt`,
+`terraform validate`, TFLint and Checkov on every pull request.
+
+## License
+
+[Apache-2.0](LICENSE)
