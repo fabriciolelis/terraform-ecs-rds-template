@@ -1,0 +1,46 @@
+# Checkov runs in CI on every pull request. Each skipped check below is listed
+# with the reason it does not fail the build. Anything not listed must pass.
+#
+# Checks under "Roadmap" are real gaps, tracked in the README's "Known gaps"
+# section. Removing one from this list is a good first contribution.
+
+framework:
+  - terraform
+
+skip-check:
+  # --- False positives ---------------------------------------------------
+  - CKV2_AWS_5   # Groups are attached in other modules; Checkov does not follow module outputs
+  - CKV2_AWS_19  # NAT gateway EIPs are attached to NAT gateways, not EC2 instances
+
+  # --- By design -----------------------------------------------------------
+  - CKV_AWS_130  # Public subnets hold only the ALB and NAT gateways
+  - CKV_AWS_378  # CloudFront terminates TLS and the ALB re-encrypts; ALB to task is HTTP inside the VPC
+  - CKV_AWS_51   # Mutable tags let pipelines push "latest"; lifecycle policy keeps the last 10 images
+  - CKV_AWS_150  # ALB deletion protection blocks `terraform destroy` on short-lived environments
+  - CKV_AWS_157  # Multi-AZ RDS is a variable (multi_az), off by default for cost
+  - CKV_AWS_118  # Enhanced monitoring is a variable (monitoring_interval), off by default for cost
+  - CKV_AWS_144  # Cross-region replication is out of scope for a frontend bucket rebuilt by CI
+  - CKV_AWS_21   # Frontend bucket contents are build output, redeployed from source
+  - CKV2_AWS_61  # No lifecycle rules needed for a bucket of build output
+  - CKV2_AWS_62  # No consumers for bucket event notifications
+  - CKV_AWS_145  # SSE-S3 encryption is used; SSE-KMS adds cost and is not needed for public assets
+  - CKV_AWS_136  # ECR uses AES-256 encryption; KMS is optional
+  - CKV_AWS_158  # Log group uses CloudWatch default encryption; KMS is optional
+  - CKV_AWS_338  # Retention is a variable (log_retention_days), 90 days by default
+  - CKV_AWS_310  # Single-origin distribution; failover needs a second bucket
+  - CKV_AWS_374  # Geo restriction is a business decision, not a default
+  - CKV_AWS_161  # Application reads credentials from Secrets Manager, not IAM auth
+
+  # --- Roadmap (see "Known gaps" in the README) ----------------------------
+  - CKV2_AWS_11  # VPC flow logs
+  - CKV2_AWS_12  # Restrict the default security group
+  - CKV2_AWS_28  # WAF on the ALB
+  - CKV_AWS_68   # WAF on CloudFront
+  - CKV2_AWS_47  # WAF managed rules for Log4j
+  - CKV2_AWS_32  # CloudFront response headers policy
+  - CKV_AWS_86   # CloudFront access logs
+  - CKV_AWS_91   # ALB access logs
+  - CKV_AWS_18   # S3 access logs
+  - CKV_AWS_129  # RDS log exports to CloudWatch
+  - CKV2_AWS_69  # Require TLS to RDS (require_secure_transport)
+  - CKV_AWS_65   # ECS Container Insights

@@ -1,17 +1,21 @@
 variable "name" {
   description = "the name of your stack, e.g. \"demo\""
+  type        = string
 }
 
 variable "environment" {
   description = "the name of your environment, e.g. \"prod\""
+  type        = string
 }
 
 variable "subnets" {
   description = "Comma separated list of subnet IDs"
+  type        = list(object({ id = string }))
 }
 
 variable "rds_security_groups" {
   description = "Comma separated list of security groups"
+  type        = list(string)
 }
 
 variable "username" {

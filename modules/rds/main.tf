@@ -4,7 +4,7 @@ locals {
 
 resource "aws_db_subnet_group" "rds_subnet_group" {
   name       = "${var.environment}-rds-subnet-group"
-  subnet_ids = var.subnets.*.id
+  subnet_ids = var.subnets[*].id
   tags = {
     "Environment" = var.environment
     "Name"        = "${var.environment}-rds-subnet-group"

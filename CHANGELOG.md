@@ -1,0 +1,46 @@
+# Changelog
+
+All notable changes to this template are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Breaking
+
+- Certificate inputs renamed: `tsl_certificate_arn` is now
+  `alb_certificate_arn`, and `tsl_certificatecloudfront` is now
+  `cloudfront_certificate_arn`. Update any `-var` flags, `.tfvars` files and
+  pipeline variables.
+- Every root input now has a type. `container_port`, `container_cpu`,
+  `container_memory` and `service_desired_count` are numbers, so values passed
+  with `-var` are converted instead of being sent to ECS as strings.
+
+### Added
+
+- `single_nat_gateway` input: run one shared NAT gateway instead of one per
+  AZ. Defaults to `false`, which keeps the current layout.
+- `log_retention_days` input for the ECS log group, 90 days by default.
+  Existing log groups that kept logs forever start expiring old events.
+- ECR scan on push.
+- The ALB drops requests with invalid HTTP header fields.
+- Descriptions on every security group rule.
+- Outputs `execution_role_arn`, `task_role_arn`, `cloudfront_domain_name` and
+  `database_secret_arn`.
+- `terraform.tfvars.example`.
+- TFLint and Checkov jobs in CI, with each skipped Checkov check documented
+  in `.checkov.yaml`.
+- Apache-2.0 license, contributing guide and issue templates.
+
+### Changed
+
+- Module calls renamed: `mySQL-rds` is now `rds`, and `s3-admin-front` is now
+  `frontend`. `moved` blocks carry existing state across, so the rename
+  replaces nothing.
+- Each module declares its own Terraform and provider version constraints.
+
+### Deprecated
+
+- Outputs `executionRoleArn`, `taskRoleArn` and
+  `cloudfront_s3-admin-front_domain`. They still work and will be removed in
+  the next major release.

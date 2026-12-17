@@ -1,0 +1,35 @@
+# Copy to terraform.tfvars and fill in. *.tfvars is git-ignored, so the copy
+# stays out of version control.
+
+name        = "demo"
+environment = "prod"
+region      = "us-west-2"
+
+# Created before the first apply (see "Requirements" in the README).
+zone_id                    = "Z0123456789ABCDEFGHIJ"
+admin_front_domain         = "app.example.com"
+admin_front_bucket         = "app-example-com-frontend"
+alb_certificate_arn        = "arn:aws:acm:us-west-2:111122223333:certificate/00000000-0000-0000-0000-000000000000"
+cloudfront_certificate_arn = "arn:aws:acm:us-east-1:111122223333:certificate/00000000-0000-0000-0000-000000000000"
+
+# Application secrets, read by the task at start-up.
+secrets_arn = ["arn:aws:secretsmanager:us-west-2:111122223333:secret:demo-app"]
+secrets_values = [
+  {
+    name      = "API_KEY"
+    valueFrom = "arn:aws:secretsmanager:us-west-2:111122223333:secret:demo-app:API_KEY::"
+  }
+]
+
+# Container sizing.
+container_port        = 8080
+container_cpu         = 512
+container_memory      = 2048
+service_desired_count = 1
+health_check_path     = "/health"
+
+# Cost: one shared NAT gateway instead of one per AZ. Fine for dev and
+# staging; production usually keeps one per AZ.
+single_nat_gateway = true
+
+log_retention_days = 30

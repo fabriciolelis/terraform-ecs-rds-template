@@ -1,0 +1,24 @@
+name: Bug report
+description: Something in the template does not work as described
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Plan or error output
+      description: Remove account IDs, ARNs and secrets before pasting.
+      render: shell
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: "Terraform 1.10.5, AWS provider 6.x, template commit abc1234"
+    validations:
+      required: true
