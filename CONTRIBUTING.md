@@ -4,6 +4,16 @@ Issues and pull requests are welcome. Good places to start are the items
 under "Known gaps" in the README, and the "Roadmap" checks skipped in
 `.checkov.yaml`: each one is a self-contained change.
 
+Each of those gaps has an issue. Issues labelled
+[`good first issue`](https://github.com/fabriciolelis/terraform-ecs-rds-template/labels/good%20first%20issue)
+are small and touch one module; issues labelled
+[`help wanted`](https://github.com/fabriciolelis/terraform-ecs-rds-template/labels/help%20wanted)
+are larger or need a design decision first. Comment on an issue before you
+start, so two people do not work on the same one.
+
+You do not need an AWS account to contribute: every check in CI runs without
+credentials.
+
 ## Before opening a pull request
 
 Run the same checks as CI:
