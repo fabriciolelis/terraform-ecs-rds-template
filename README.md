@@ -14,6 +14,27 @@ S3; anything under `/api*` is proxied to an Application Load Balancer in front
 of the ECS service. The browser sees a single origin, so there is no CORS
 configuration and no second certificate on the API path.
 
+To start a new stack, click **Use this template** at the top of this page,
+then follow [Usage](#usage).
+
+## Why this template
+
+You could assemble the same stack from community modules, but the parts that
+take longest to get right are wired together here already:
+
+- **One origin for the SPA and the API.** CloudFront routes `/api*` to the
+  ALB and everything else to S3, with the SPA fallback for client-side routes.
+- **The ALB cannot be reached around CloudFront.** It accepts 443 only from
+  the CloudFront origin-facing prefix list and forwards only requests that
+  carry a secret origin header.
+- **No database password in Terraform state.** RDS generates and rotates the
+  master password in Secrets Manager; the task receives only the secret ARN.
+- **Checked on every pull request.** CI runs `terraform fmt`, `validate`
+  against the lowest and the current supported Terraform, TFLint and Checkov,
+  and every skipped Checkov check is documented with its reason.
+- **Upgrades without surprises.** Renames ship with `moved` blocks, and the
+  README covers migrating a stack from the 2021 version.
+
 ## Architecture
 
 ```mermaid
@@ -280,7 +301,11 @@ reads only from the stack's own region. Two certificates, always.
 Not yet configured: CloudFront and ALB access logs, VPC flow logs, a WAF,
 ECR tag immutability, VPC endpoints for ECR and Secrets Manager, and service
 autoscaling. The matching Checkov checks are listed under "Roadmap" in
-`.checkov.yaml`; each is a good first contribution.
+`.checkov.yaml`; each is a good first contribution. They are tracked as
+issues labelled
+[`good first issue`](https://github.com/fabriciolelis/terraform-ecs-rds-template/labels/good%20first%20issue)
+and
+[`help wanted`](https://github.com/fabriciolelis/terraform-ecs-rds-template/labels/help%20wanted).
 
 The application connects with the RDS **master** credentials. It should have
 its own database user with only the privileges it needs, with that user's

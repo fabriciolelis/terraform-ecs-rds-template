@@ -6,6 +6,11 @@ All notable changes to this template are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-18
+
+First versioned release. Changes are listed against the unversioned 2021
+template.
+
 ### Breaking
 
 - Certificate inputs renamed: `tsl_certificate_arn` is now
@@ -44,3 +49,6 @@ All notable changes to this template are listed here. The format follows
 - Outputs `executionRoleArn`, `taskRoleArn` and
   `cloudfront_s3-admin-front_domain`. They still work and will be removed in
   the next major release.
+
+[Unreleased]: https://github.com/fabriciolelis/terraform-ecs-rds-template/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/fabriciolelis/terraform-ecs-rds-template/releases/tag/v1.0.0
