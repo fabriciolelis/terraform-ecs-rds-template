@@ -149,32 +149,49 @@ To validate without touching the backend:
 terraform init -backend=false && terraform validate
 ```
 
+<!-- BEGIN_TF_DOCS -->
 ## Inputs
 
-| Name | Description | Default |
-| --- | --- | --- |
-| `name` | Stack name, used as the prefix for every resource | _required_ |
-| `environment` | Environment name, used as the suffix | `prod` |
-| `region` | AWS region | `us-west-2` |
-| `availability_zones` | AZs to spread subnets across | three in `us-west-2` |
-| `cidr` | VPC CIDR block | `10.0.0.0/16` |
-| `private_subnets` | One CIDR per AZ, must match the AZ count | three `/20`s |
-| `public_subnets` | One CIDR per AZ, must match the AZ count | three `/20`s |
-| `container_port` | Port the container listens on | `8080` |
-| `container_cpu` | CPU units for the task | `512` |
-| `container_memory` | Memory in MiB for the task | `2048` |
-| `service_desired_count` | Tasks running in parallel | `1` |
-| `health_check_path` | Path the target group polls | `/` |
-| `alb_certificate_arn` | ACM certificate for the ALB, in the stack's region | placeholder |
-| `cloudfront_certificate_arn` | ACM certificate for CloudFront, in `us-east-1` | placeholder |
-| `zone_id` | Route 53 hosted zone for the frontend domain | placeholder |
-| `admin_front_domain` | Domain name that serves the admin frontend | placeholder |
-| `admin_front_bucket` | Bucket name that stores the admin frontend | placeholder |
-| `app_bucket` | Bucket the application reads and writes; empty grants no access | `""` |
-| `secrets_arn` | Secret ARNs the task is allowed to read | placeholder |
-| `secrets_values` | Secrets injected as environment variables, as `{name, valueFrom}` | placeholder |
-| `single_nat_gateway` | One shared NAT gateway instead of one per AZ | `false` |
-| `log_retention_days` | Days to keep ECS task logs; `0` keeps them forever | `90` |
+| Name | Description | Type | Default | Required |
+| ---- | ----------- | ---- | ------- | :------: |
+| <a name="input_admin_front_bucket"></a> [admin\_front\_bucket](#input\_admin\_front\_bucket) | Bucket name that stores the admin frontend | `string` | `"bucket-name.com"` | no |
+| <a name="input_admin_front_domain"></a> [admin\_front\_domain](#input\_admin\_front\_domain) | Domain name that serves the admin frontend | `string` | `"bucket-name.com"` | no |
+| <a name="input_alb_certificate_arn"></a> [alb\_certificate\_arn](#input\_alb\_certificate\_arn) | ARN of the ACM certificate the ALB serves, in the stack's region. It must cover admin\_front\_domain, because CloudFront forwards the viewer's Host header and validates the origin certificate against it | `string` | `"arn:aws:acm:region:account:certificate/certificate_ID"` | no |
+| <a name="input_app_bucket"></a> [app\_bucket](#input\_app\_bucket) | Bucket used by the application, created outside this stack. Empty grants the task no bucket access | `string` | `""` | no |
+| <a name="input_availability_zones"></a> [availability\_zones](#input\_availability\_zones) | a comma-separated list of availability zones, defaults to all AZ of the region, if set to something other than the defaults, both private\_subnets and public\_subnets have to be defined as well | `list(string)` | <pre>[<br/>  "us-west-2a",<br/>  "us-west-2b",<br/>  "us-west-2c"<br/>]</pre> | no |
+| <a name="input_cidr"></a> [cidr](#input\_cidr) | The CIDR block for the VPC. | `string` | `"10.0.0.0/16"` | no |
+| <a name="input_cloudfront_certificate_arn"></a> [cloudfront\_certificate\_arn](#input\_cloudfront\_certificate\_arn) | ARN of the ACM certificate CloudFront serves. It must live in us-east-1 | `string` | `"arn:aws:acm:region:account:certificate/certificate_ID"` | no |
+| <a name="input_container_cpu"></a> [container\_cpu](#input\_container\_cpu) | The number of cpu units used by the task | `number` | `512` | no |
+| <a name="input_container_memory"></a> [container\_memory](#input\_container\_memory) | The amount (in MiB) of memory used by the task | `number` | `2048` | no |
+| <a name="input_container_port"></a> [container\_port](#input\_container\_port) | The port where the Docker is exposed | `number` | `8080` | no |
+| <a name="input_environment"></a> [environment](#input\_environment) | the name of your environment, e.g. "prod" | `string` | `"prod"` | no |
+| <a name="input_health_check_path"></a> [health\_check\_path](#input\_health\_check\_path) | Http path for task health check | `string` | `"/"` | no |
+| <a name="input_log_retention_days"></a> [log\_retention\_days](#input\_log\_retention\_days) | Days to keep the ECS task logs in CloudWatch. 0 keeps them forever | `number` | `90` | no |
+| <a name="input_name"></a> [name](#input\_name) | the name of your stack, e.g. "demo" | `string` | n/a | yes |
+| <a name="input_private_subnets"></a> [private\_subnets](#input\_private\_subnets) | a list of CIDRs for private subnets in your VPC, must be set if the cidr variable is defined, needs to have as many elements as there are availability zones | `list(string)` | <pre>[<br/>  "10.0.0.0/20",<br/>  "10.0.32.0/20",<br/>  "10.0.64.0/20"<br/>]</pre> | no |
+| <a name="input_public_subnets"></a> [public\_subnets](#input\_public\_subnets) | a list of CIDRs for public subnets in your VPC, must be set if the cidr variable is defined, needs to have as many elements as there are availability zones | `list(string)` | <pre>[<br/>  "10.0.16.0/20",<br/>  "10.0.48.0/20",<br/>  "10.0.80.0/20"<br/>]</pre> | no |
+| <a name="input_region"></a> [region](#input\_region) | AWS region | `string` | `"us-west-2"` | no |
+| <a name="input_secrets_arn"></a> [secrets\_arn](#input\_secrets\_arn) | ARNs of existing Secrets Manager secrets the task is allowed to read | `list(string)` | <pre>[<br/>  "arn:aws:secretsmanager:us-east-2:111122223333:secret:SecretName"<br/>]</pre> | no |
+| <a name="input_secrets_values"></a> [secrets\_values](#input\_secrets\_values) | Secrets injected into the container as environment variables, as {name, valueFrom} pairs | <pre>list(object({<br/>    name      = string<br/>    valueFrom = string<br/>  }))</pre> | <pre>[<br/>  {<br/>    "name": "VARIABLE_NAME",<br/>    "valueFrom": "arn:aws:secretsmanager:us-east-2:111122223333:secret:SecretName:VARIABLE_NAME::"<br/>  }<br/>]</pre> | no |
+| <a name="input_service_desired_count"></a> [service\_desired\_count](#input\_service\_desired\_count) | Number of tasks running in parallel | `number` | `1` | no |
+| <a name="input_single_nat_gateway"></a> [single\_nat\_gateway](#input\_single\_nat\_gateway) | Run one shared NAT gateway instead of one per AZ. Cheaper, but private subnets lose egress if that AZ fails | `bool` | `false` | no |
+| <a name="input_zone_id"></a> [zone\_id](#input\_zone\_id) | ID from hosted zone | `string` | `"Z011112222333D0ZJTJ"` | no |
+
+## Outputs
+
+| Name | Description |
+| ---- | ----------- |
+| <a name="output_aws_alb_target_group_arn"></a> [aws\_alb\_target\_group\_arn](#output\_aws\_alb\_target\_group\_arn) | Target group the service registers into |
+| <a name="output_aws_ecr_repository_url"></a> [aws\_ecr\_repository\_url](#output\_aws\_ecr\_repository\_url) | Repository to push images to |
+| <a name="output_cloudfront_domain_name"></a> [cloudfront\_domain\_name](#output\_cloudfront\_domain\_name) | Distribution domain name |
+| <a name="output_cloudfront_s3-admin-front_domain"></a> [cloudfront\_s3-admin-front\_domain](#output\_cloudfront\_s3-admin-front\_domain) | Deprecated: use cloudfront\_domain\_name |
+| <a name="output_database_secret_arn"></a> [database\_secret\_arn](#output\_database\_secret\_arn) | Secret holding the RDS master credentials, created and rotated by RDS |
+| <a name="output_ecs_cluster_name"></a> [ecs\_cluster\_name](#output\_ecs\_cluster\_name) | Cluster name, for deploy tooling |
+| <a name="output_executionRoleArn"></a> [executionRoleArn](#output\_executionRoleArn) | Deprecated: use execution\_role\_arn |
+| <a name="output_execution_role_arn"></a> [execution\_role\_arn](#output\_execution\_role\_arn) | Role ECS uses to pull images and inject secrets |
+| <a name="output_taskRoleArn"></a> [taskRoleArn](#output\_taskRoleArn) | Deprecated: use task\_role\_arn |
+| <a name="output_task_role_arn"></a> [task\_role\_arn](#output\_task\_role\_arn) | Role the application itself runs as |
+<!-- END_TF_DOCS -->
 
 The `rds` module exposes further variables with safe defaults —
 `instance_class`, `backup_retention_period`, `multi_az`, `deletion_protection`,

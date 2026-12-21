@@ -11,6 +11,7 @@ All notable changes to this template are listed here. The format follows
 First versioned release. Changes are listed against the unversioned 2021
 template.
 
+Generate the Inputs and Outputs tables in the README with terraform-docs, and check in CI that they stay up to date.
 ### Breaking
 
 - Certificate inputs renamed: `tsl_certificate_arn` is now
