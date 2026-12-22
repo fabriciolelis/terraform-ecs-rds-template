@@ -1,0 +1,122 @@
+# Copy to .github/workflows/deploy-app.yml in a repository made from the
+# template, then replace the two build steps marked "Replace". Setup steps and
+# the repository variables it reads: examples/github-actions/README.md.
+name: Deploy app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    # Replace with the folders your API and frontend live in.
+    paths: ["api/**", "frontend/**", ".github/workflows/deploy-app.yml"]
+
+permissions: {}
+
+concurrency:
+  group: deploy-app
+  cancel-in-progress: false
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # OIDC token for the deploy role
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Replace context with the folder holding your API's Dockerfile. The tag
+      # is the commit SHA, so every revision points at an image nobody can
+      # overwrite by pushing again.
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: api
+          push: true
+          tags: ${{ vars.ECR_REPOSITORY_URL }}:${{ github.sha }}
+
+      # Start from the family's latest registered revision, not a JSON file in
+      # this repository: that revision carries the environment, secrets and
+      # roles Terraform set, including DATABASE_SECRET_ARN. Only the image
+      # changes.
+      - id: render
+        uses: aws-actions/amazon-ecs-render-task-definition@312c0ac6c469114106a46ec75c89d84f232c0ddc # v1.9.2
+        with:
+          task-definition-family: ${{ vars.TASK_DEFINITION_FAMILY }}
+          container-name: ${{ vars.CONTAINER_NAME }}
+          image: ${{ vars.ECR_REPOSITORY_URL }}:${{ github.sha }}
+
+      # The service's circuit breaker rolls back a deployment whose tasks never
+      # become healthy; waiting here makes that rollback fail this job.
+      - uses: aws-actions/amazon-ecs-deploy-task-definition@9063232df05ea8445e5f7a43715a5e9b8a5cfa9f # v2.6.5
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          cluster: ${{ vars.ECS_CLUSTER }}
+          service: ${{ vars.ECS_SERVICE }}
+          wait-for-service-stability: true
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # OIDC token for the deploy role
+
+    env:
+      # Replace with the folder your build writes the site to.
+      DIST: frontend/dist
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Replace with your build, e.g. actions/setup-node then npm ci && npm run build.
+      - name: Build
+        run: |
+          if [ ! -f "$DIST/index.html" ]; then
+            echo "::error::Add your frontend build step: $DIST/index.html not found"
+            exit 1
+          fi
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # Hashed assets first, cached for a year. index.html is excluded so
+      # --delete never removes it while the old one is still being served.
+      - name: Upload assets
+        env:
+          BUCKET: ${{ vars.FRONTEND_BUCKET }}
+        run: >-
+          aws s3 sync "$DIST" "s3://$BUCKET" --delete
+          --exclude index.html
+          --cache-control "public, max-age=31536000, immutable"
+
+      # The shell last, never cached, so it always points at assets that exist.
+      - name: Upload index.html
+        env:
+          BUCKET: ${{ vars.FRONTEND_BUCKET }}
+        run: >-
+          aws s3 cp "$DIST/index.html" "s3://$BUCKET/index.html"
+          --cache-control "no-cache"
+
+      - name: Invalidate CloudFront
+        env:
+          DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
+        run: aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*"
