@@ -4,12 +4,19 @@ All notable changes to this template are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+
+
 ## [Unreleased]
+
+### Added
+
+- Generate the Inputs and Outputs tables in the README with terraform-docs, and check in CI that they stay up to date.
 
 ## [1.0.0] - 2026-12-18
 
 First versioned release. Changes are listed against the unversioned 2021
 template.
+
 
 ### Breaking
 
