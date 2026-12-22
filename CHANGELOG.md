@@ -11,6 +11,9 @@ All notable changes to this template are listed here. The format follows
 ### Added
 
 - Generate the Inputs and Outputs tables in the README with terraform-docs, and check in CI that they stay up to date.
+- `ci-ok` CI job that passes only when every other job succeeds, so the branch
+  ruleset requires one check name that doesn't change when the Terraform
+  version in the matrix is bumped.
 
 ## [1.0.0] - 2026-12-18
 
