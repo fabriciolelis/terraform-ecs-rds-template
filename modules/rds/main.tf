@@ -4,6 +4,11 @@ locals {
   # utf8 is an alias of the deprecated utf8mb3. 8.0 keeps it so an existing
   # stack's parameter group is untouched; 8.4 uses MySQL's own default.
   character_set = var.engine_version == "8.0" ? "utf8" : "utf8mb4"
+
+  # A MySQL database name takes letters, digits and underscores, so the
+  # hyphens that suit every other resource name are dropped: "my-app" becomes
+  # "myappdb". A name without hyphens keeps the database name it always had.
+  db_name = "${replace(var.name, "-", "")}db"
 }
 
 resource "aws_db_subnet_group" "rds_subnet_group" {
@@ -73,7 +78,7 @@ resource "aws_db_instance" "main" {
   engine_version = var.engine_version
   instance_class = var.instance_class
 
-  db_name                     = "${var.name}db"
+  db_name                     = local.db_name
   username                    = var.username
   manage_master_user_password = true
   port                        = 3306

@@ -1,6 +1,11 @@
 variable "name" {
   description = "the name of your stack, e.g. \"demo\""
   type        = string
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]*$", var.name))
+    error_message = "name must start with a lowercase letter and contain only lowercase letters, digits and hyphens: the parameter group name and the database name are built from it."
+  }
 }
 
 variable "environment" {
