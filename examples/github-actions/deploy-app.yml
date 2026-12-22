@@ -71,15 +71,19 @@ jobs:
 
   frontend:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The invalidation alone usually takes a few minutes.
+    timeout-minutes: 30
     environment: production
     permissions:
       contents: read
       id-token: write # OIDC token for the deploy role
 
     env:
-      # Replace with the folder your build writes the site to.
+      # Replace with the folder your build writes the site to, and the
+      # subfolder that holds its content-hashed files (assets for Vite,
+      # static for Create React App, _next/static for a Next.js export).
       DIST: frontend/dist
+      ASSETS: assets
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -99,15 +103,25 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
 
-      # Hashed assets first, cached for a year. index.html is excluded so
-      # --delete never removes it while the old one is still being served.
-      - name: Upload assets
+      # Hashed files first, cached for a year: their names change with their
+      # content. Nothing is deleted yet, so pages still running the previous
+      # release keep finding their own chunks.
+      - name: Upload hashed assets
         env:
           BUCKET: ${{ vars.FRONTEND_BUCKET }}
         run: >-
-          aws s3 sync "$DIST" "s3://$BUCKET" --delete
-          --exclude index.html
+          aws s3 sync "$DIST/$ASSETS" "s3://$BUCKET/$ASSETS"
           --cache-control "public, max-age=31536000, immutable"
+
+      # Unhashed files (favicon, robots.txt, ...) keep their names across
+      # releases, so a short cache lets changes reach browsers.
+      - name: Upload other files
+        env:
+          BUCKET: ${{ vars.FRONTEND_BUCKET }}
+        run: >-
+          aws s3 sync "$DIST" "s3://$BUCKET"
+          --exclude "$ASSETS/*" --exclude index.html
+          --cache-control "public, max-age=300"
 
       # The shell last, never cached, so it always points at assets that exist.
       - name: Upload index.html
@@ -120,4 +134,17 @@ jobs:
       - name: Invalidate CloudFront
         env:
           DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
-        run: aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*"
+        run: |
+          id=$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" \
+            --paths "/*" --query Invalidation.Id --output text)
+          aws cloudfront wait invalidation-completed --distribution-id "$DISTRIBUTION_ID" --id "$id"
+
+      # Only once every edge serves the new index.html: remove files the new
+      # build no longer has. --size-only keeps sync from uploading again what
+      # the steps above just uploaded with their cache headers. A tab opened
+      # before the deploy that lazy-loads an old chunk after this point gets
+      # the SPA shell instead; delete this step to keep old releases' files.
+      - name: Remove files from earlier releases
+        env:
+          BUCKET: ${{ vars.FRONTEND_BUCKET }}
+        run: aws s3 sync "$DIST" "s3://$BUCKET" --delete --size-only --exclude index.html

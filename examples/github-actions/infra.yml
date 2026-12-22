@@ -3,6 +3,9 @@
 name: Infra
 
 on:
+  # Applies main without a commit, e.g. after changing the TFVARS variable.
+  # The production environment refuses any other branch.
+  workflow_dispatch:
   pull_request:
     paths: ["**.tf", ".terraform.lock.hcl", ".github/workflows/infra.yml"]
   push:
@@ -85,7 +88,7 @@ jobs:
             if (plan.length > 60000) {
               plan = plan.slice(0, 60000) + '\n... truncated, see the job log for the full plan';
             }
-            const body = `${marker}\n### Terraform plan for ${context.sha.slice(0, 7)}\n\n\`\`\`\n${plan}\n\`\`\``;
+            const body = `${marker}\n### Terraform plan for ${context.payload.pull_request.head.sha.slice(0, 7)}\n\n\`\`\`\n${plan}\n\`\`\``;
             const { owner, repo } = context.repo;
             const issue_number = context.issue.number;
             const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
@@ -97,7 +100,7 @@ jobs:
             }
 
   apply:
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     # Required reviewers approve the merged commit, before this job starts;

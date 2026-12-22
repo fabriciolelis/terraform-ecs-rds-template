@@ -7,7 +7,7 @@ into your own repository and follow the steps below.
 | File | What it does |
 | --- | --- |
 | `oidc-role.tf` (+ `variables.tf`, `outputs.tf`, `versions.tf`) | GitHub OIDC provider and two IAM roles. No AWS keys are stored in GitHub |
-| `infra.yml` | On a pull request: `fmt`, `plan`, and the plan posted as a comment. On `main`: plan and apply, behind the `production` environment |
+| `infra.yml` | On a pull request: `fmt`, `plan`, and the plan posted as a comment. On `main`, or run by hand: plan and apply, behind the `production` environment |
 | `deploy-app.yml` | Builds the API image, pushes it to ECR tagged with the commit SHA and rolls it out to ECS; uploads the frontend to S3 and invalidates CloudFront |
 
 ## Who can assume what
@@ -67,7 +67,9 @@ the infra policy does not break deploys.
    terraform apply
    ```
 
-3. **Create the `production` environment** in the repository settings. The
+3. **Create the `production` environment** in the repository settings. If you
+   name it differently, set `deploy_environment` in step 2 and change
+   `environment:` in both workflows to match, or the deploy role refuses them. The
    deploy role is only as protected as this environment: any job that names
    it gets credentials, so a collaborator could otherwise add it to a job on
    their own branch.
@@ -95,8 +97,8 @@ the infra policy does not break deploys.
    | `CLOUDFRONT_DISTRIBUTION_ID` | `cloudfront_distribution_id` output |
 
 5. **Copy the workflows** into `.github/workflows/`. In `deploy-app.yml`,
-   replace the API build context (`api`), the frontend build step, `DIST` and
-   the `paths` filter with your own layout. Until the frontend build is in
+   replace the API build context (`api`), the frontend build step, `DIST`,
+   `ASSETS` and the `paths` filter with your own layout. Until the frontend build is in
    place, that job fails on purpose instead of syncing an empty folder with
    `--delete`.
 
@@ -122,7 +124,17 @@ the environment variables, secrets and roles Terraform set (including
 to become stable, and the service's circuit breaker rolls back a deployment
 whose tasks never become healthy, failing the job.
 
-**Frontend.** Assets are uploaded first with a one-year `Cache-Control` and
-`--delete`, excluding `index.html`. `index.html` goes last with `no-cache`, so
-it never points at assets that are not there yet. Then the distribution is
-invalidated.
+**Frontend.** Content-hashed files (the `ASSETS` folder) are uploaded first
+with a one-year `immutable` cache, other files with a five-minute cache, and
+`index.html` last with `no-cache`, so it never points at files that are not
+there yet. Nothing is deleted until the CloudFront invalidation has finished;
+then files the new build no longer has are removed. A tab opened before the
+deploy that lazy-loads an old chunk after that point receives the SPA shell
+instead of the chunk. Delete the last step to keep earlier releases' files.
+
+**Running at the same time.** The infra apply and the app deploy use
+different concurrency groups, so they can overlap. If an apply registers a
+new task definition revision while a deploy is running, the next deploy picks
+it up; nothing is lost, but avoid merging infra and app changes at the same
+moment. Sharing one group would be worse: GitHub keeps one pending run per
+group, so a deploy could cancel a queued apply.
