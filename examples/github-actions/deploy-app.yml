@@ -40,29 +40,34 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       # Replace context with the folder holding your API's Dockerfile. The tag
-      # is the commit SHA, so each revision names the image built from its
-      # commit. The stack's ECR repository allows overwriting tags; set
-      # image_tag_mutability = "IMMUTABLE" in modules/ecr to forbid it.
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      # is the commit SHA, so ECR shows which commit each image came from. The
+      # revision below names the image by digest: the stack's ECR repository
+      # allows overwriting tags, and a digest cannot be re-pushed.
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: api
           push: true
           tags: ${{ vars.ECR_REPOSITORY_URL }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: true
+          sbom: true
 
       # Start from the family's latest registered revision, not a JSON file in
       # this repository: that revision carries the environment, secrets and
       # roles Terraform set, including DATABASE_SECRET_ARN. Only the image
       # changes.
       - id: render
-        uses: aws-actions/amazon-ecs-render-task-definition@312c0ac6c469114106a46ec75c89d84f232c0ddc # v1.9.2
+        uses: aws-actions/amazon-ecs-render-task-definition@8d79160660ad39c402a16e5fc7cd2a32e8f7d6b7 # v1.9.1
         with:
           task-definition-family: ${{ vars.TASK_DEFINITION_FAMILY }}
           container-name: ${{ vars.CONTAINER_NAME }}
-          image: ${{ vars.ECR_REPOSITORY_URL }}:${{ github.sha }}
+          image: ${{ vars.ECR_REPOSITORY_URL }}@${{ steps.build.outputs.digest }}
 
       # The service's circuit breaker rolls back a deployment whose tasks never
       # become healthy; waiting here makes that rollback fail this job.
-      - uses: aws-actions/amazon-ecs-deploy-task-definition@9063232df05ea8445e5f7a43715a5e9b8a5cfa9f # v2.6.5
+      - uses: aws-actions/amazon-ecs-deploy-task-definition@a00d4d57ac0de1a99b39fe469f3d898d38717c2b # v2.6.4
         with:
           task-definition: ${{ steps.render.outputs.task-definition }}
           cluster: ${{ vars.ECS_CLUSTER }}
@@ -93,6 +98,7 @@ jobs:
       # Replace with your build, e.g. actions/setup-node then npm ci && npm run build.
       - name: Build
         run: |
+          set -euo pipefail
           if [ ! -f "$DIST/index.html" ]; then
             echo "::error::Add your frontend build step: $DIST/index.html not found"
             exit 1
@@ -135,6 +141,7 @@ jobs:
         env:
           DISTRIBUTION_ID: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
         run: |
+          set -euo pipefail
           id=$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" \
             --paths "/*" --query Invalidation.Id --output text)
           aws cloudfront wait invalidation-completed --distribution-id "$DISTRIBUTION_ID" --id "$id"

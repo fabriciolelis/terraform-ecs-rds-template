@@ -74,6 +74,7 @@ jobs:
 
       - name: terraform plan
         run: |
+          set -euo pipefail
           terraform plan -no-color -lock-timeout=5m -out=tfplan
           terraform show -no-color tfplan > plan.txt
 
