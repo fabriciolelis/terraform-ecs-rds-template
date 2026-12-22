@@ -41,6 +41,12 @@ All notable changes to this template are listed here. The format follows
 - `engine_version = "8.4"` works: the parameter group family follows the
   engine version instead of being fixed to `mysql8.0` (#25). Unsupported
   values fail at plan time.
+- A stack `name` with a hyphen no longer produces an invalid MySQL database
+  name: the hyphens are dropped, so `my-app` gets `myappdb` (#23). A name
+  without hyphens keeps its database name, so existing instances are not
+  replaced. A `name` that RDS would refuse (uppercase, underscores, or not
+  starting with a letter) now fails at plan time instead of late in the
+  first apply.
 
 ## [1.0.0] - 2026-12-18
 
