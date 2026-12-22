@@ -1,5 +1,9 @@
 locals {
   monitoring_enabled = var.monitoring_interval > 0
+
+  # utf8 is an alias of the deprecated utf8mb3. 8.0 keeps it so an existing
+  # stack's parameter group is untouched; 8.4 uses MySQL's own default.
+  character_set = var.engine_version == "8.0" ? "utf8" : "utf8mb4"
 }
 
 resource "aws_db_subnet_group" "rds_subnet_group" {
@@ -11,20 +15,21 @@ resource "aws_db_subnet_group" "rds_subnet_group" {
   }
 }
 
-# A parameter change replaces the group, so it must exist before the instance
-# stops referencing the old one.
+# A parameter or family change replaces the group, so it must exist before the
+# instance stops referencing the old one. The family follows engine_version,
+# so the two cannot disagree.
 resource "aws_db_parameter_group" "main" {
   name_prefix = "${var.name}-${var.environment}-"
-  family      = "mysql8.0"
+  family      = "mysql${var.engine_version}"
 
   parameter {
     name  = "character_set_server"
-    value = "utf8"
+    value = local.character_set
   }
 
   parameter {
     name  = "character_set_client"
-    value = "utf8"
+    value = local.character_set
   }
 
   tags = {

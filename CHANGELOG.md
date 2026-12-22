@@ -20,6 +20,15 @@ All notable changes to this template are listed here. The format follows
   ruleset requires one check name that doesn't change when the Terraform
   version in the matrix is bumped.
 
+### Changed
+
+- New stacks run MySQL 8.4 instead of 8.0. RDS standard support for 8.0 ended
+  on 31 July 2026, so 8.0 is billed under RDS Extended Support (#25). The
+  8.4 parameter group sets `character_set_server` and `character_set_client`
+  to `utf8mb4`. **Existing stacks:** set `engine_version = "8.0"` on the `rds`
+  module call before upgrading, or the plan attempts a major version upgrade
+  that RDS refuses. See "Upgrading to the current version" in the README.
+
 ### Fixed
 
 - API errors reach the browser with the application's own status and body.
@@ -29,6 +38,9 @@ All notable changes to this template are listed here. The format follows
   file returns the bucket's `403` instead of the shell, and a client-side
   route that contains a dot (such as `/users/jane.doe`) is no longer served
   the shell.
+- `engine_version = "8.4"` works: the parameter group family follows the
+  engine version instead of being fixed to `mysql8.0` (#25). Unsupported
+  values fail at plan time.
 
 ## [1.0.0] - 2026-12-18
 

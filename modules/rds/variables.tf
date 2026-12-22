@@ -31,9 +31,14 @@ variable "instance_class" {
 }
 
 variable "engine_version" {
-  description = "MySQL version to pin. Give major.minor only so RDS owns the patch level"
+  description = "MySQL major.minor version; RDS owns the patch level. Also picks the parameter group family. 8.0 is billed under RDS Extended Support"
   type        = string
-  default     = "8.0"
+  default     = "8.4"
+
+  validation {
+    condition     = contains(["8.0", "8.4"], var.engine_version)
+    error_message = "engine_version must be \"8.0\" or \"8.4\": major.minor only, with a matching mysql<version> parameter group family."
+  }
 }
 
 variable "allocated_storage" {
