@@ -8,9 +8,10 @@ terraform {
     }
   }
 
-  # Keep this state apart from the stack's: the roles must outlive any
-  # destroy of the stack, and the stack's pipeline must not be able to
-  # rewrite its own trust. Supply bucket, key and region at init.
+  # Keep this state apart from the stack's, so the roles outlive any destroy
+  # of the stack. With the default AdministratorAccess the deploy role can
+  # still change its own trust; narrow infra_policy_arns to prevent that.
+  # Supply bucket, key and region at init.
   backend "s3" {
     encrypt      = true
     use_lockfile = true

@@ -11,11 +11,14 @@ on:
 
 permissions: {}
 
-# One run at a time per state file: a second run would wait on the S3 lock and
-# fail. Never cancel an apply halfway.
+# Plans and applies queue separately: GitHub keeps one pending run per group,
+# so sharing a group would let a pull request push cancel a merged apply.
+# A newer plan replaces an older one for the same pull request. Applies never
+# cancel a running apply; if several merges queue while one waits for
+# approval, only the newest runs, and it plans from the latest main.
 concurrency:
-  group: terraform-${{ vars.TF_STATE_KEY }}
-  cancel-in-progress: false
+  group: terraform-${{ vars.TF_STATE_KEY }}-${{ github.event_name == 'pull_request' && github.ref || 'apply' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   TF_IN_AUTOMATION: "true"
@@ -45,13 +48,15 @@ jobs:
         with:
           terraform_wrapper: false
 
+      # Before terraform.tfvars exists: fmt checks .tfvars files too, and that
+      # file is not in the repository.
+      - name: terraform fmt
+        run: terraform fmt -check -recursive
+
       - name: Write terraform.tfvars
         env:
           TFVARS: ${{ vars.TFVARS }}
         run: printf '%s\n' "$TFVARS" > terraform.tfvars
-
-      - name: terraform fmt
-        run: terraform fmt -check -recursive
 
       - name: terraform init
         env:
@@ -66,7 +71,7 @@ jobs:
 
       - name: terraform plan
         run: |
-          terraform plan -no-color -out=tfplan
+          terraform plan -no-color -lock-timeout=5m -out=tfplan
           terraform show -no-color tfplan > plan.txt
 
       - name: Comment the plan
@@ -95,8 +100,9 @@ jobs:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    # Required reviewers on this environment turn every apply into an approval.
-    # The deploy role trusts only jobs running in it.
+    # Required reviewers approve the merged commit, before this job starts;
+    # nobody sees the plan below before it is applied. The deploy role trusts
+    # only jobs running in this environment.
     environment: production
     permissions:
       contents: read
@@ -132,11 +138,12 @@ jobs:
           -backend-config="key=$STATE_KEY"
           -backend-config="region=$REGION"
 
-      # Plan and apply in one job, so what is applied is exactly the plan
-      # printed in this log. The pull request comment showed the plan against
-      # the state at that time; read this one before approving if main moved.
+      # Plan and apply in one job, with no pause between them: what is applied
+      # is exactly the plan printed in this log. The pull request comment is
+      # informational and may differ, if main or the real infrastructure moved
+      # after it was posted.
       - name: terraform plan
-        run: terraform plan -no-color -out=tfplan
+        run: terraform plan -no-color -lock-timeout=5m -out=tfplan
 
       - name: terraform apply
-        run: terraform apply -no-color tfplan
+        run: terraform apply -no-color -lock-timeout=5m tfplan

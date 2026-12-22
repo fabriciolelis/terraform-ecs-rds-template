@@ -18,7 +18,13 @@ into your own repository and follow the steps below.
 | `<name>-github-deploy` | `repo:<owner>/<repo>:environment:production` | `infra_policy_arns` (default `AdministratorAccess`), plus a scoped policy for the app deploy and the state |
 
 Pull requests from forks receive no OIDC token, so they cannot assume either
-role. Only jobs running in the `production` environment can assume the deploy
+role. Pull requests from branches of the repository can, and they run the
+workflow file as changed in the pull request. Anyone who can push a branch can
+therefore run their own code as the plan role. `ReadOnlyAccess` reads every
+bucket in the account, including the stack's state, which holds the
+CloudFront origin header in plain text. In an account that holds anything
+else, replace it with a narrower policy, such as `ViewOnlyAccess` plus reads
+on the services the stack uses. Only jobs running in the `production` environment can assume the deploy
 role, so the environment's protection rules (required reviewers, allowed
 branches) decide who can apply and deploy.
 
@@ -61,8 +67,13 @@ the infra policy does not break deploys.
    terraform apply
    ```
 
-3. **Create the `production` environment** in the repository settings, with
-   required reviewers if every apply and deploy should wait for approval.
+3. **Create the `production` environment** in the repository settings. The
+   deploy role is only as protected as this environment: any job that names
+   it gets credentials, so a collaborator could otherwise add it to a job on
+   their own branch.
+   - Deployment branches and tags: **Selected branches and tags**, `main` only.
+   - Required reviewers, with **Prevent self-review**, if every apply and
+     deploy should wait for a second person.
 
 4. **Set the repository variables** (Settings → Secrets and variables →
    Actions → Variables). None of them is a secret.
@@ -91,10 +102,18 @@ the infra policy does not break deploys.
 
 ## How a deploy works
 
-**Infra.** The pull request comment shows the plan against the state at that
-moment. On merge, the `apply` job plans again and applies exactly that plan,
-which is printed in its log; read it before approving if `main` moved since
-the comment.
+**Infra.** The pull request comment shows the plan against the state at the
+moment it was posted. It is informational: it is not what gets applied. On
+merge, an approver of the `production` environment approves the merged commit,
+not a plan; the `apply` job then plans again and applies that plan straight
+away, with no further pause. Its log shows exactly what was applied. If you
+need to approve the plan itself, split the job in two: a plan job that uploads
+`tfplan` as an artifact and an apply job that downloads it. The artifact holds
+values from the state, so treat it as sensitive.
+
+Plans for the same pull request replace each other. Applies queue on their
+own: if several merges queue while one waits for approval, GitHub keeps only
+the newest, which plans from the latest `main`.
 
 **API.** The image is tagged with the commit SHA. The new task definition
 revision starts from the family's latest registered revision, which carries
