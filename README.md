@@ -50,7 +50,7 @@ flowchart TB
         end
         subgraph PRIV["Private subnets x3"]
             ECS["ECS Fargate<br/>service + task definition"]
-            RDS[("RDS MySQL 8.0<br/>encrypted, not publicly accessible")]
+            RDS[("RDS MySQL 8.4<br/>encrypted, not publicly accessible")]
         end
     end
 
@@ -239,6 +239,26 @@ See [CHANGELOG.md](CHANGELOG.md). In short: rename `tsl_certificate_arn` to
 move their state automatically through `moved` blocks. Run
 `terraform plan` first: it should show in-place updates only (log retention,
 ECR scanning, ALB header handling and rule descriptions).
+
+**Keep an existing database on MySQL 8.0.** New stacks now get MySQL 8.4,
+because RDS standard support for 8.0 ended on 31 July 2026 and 8.0 is billed
+under RDS Extended Support. A stack created on 8.0 must pin its version on the
+`rds` module call in `main.tf` until you plan the major upgrade:
+
+```hcl
+module "rds" {
+  source = "./modules/rds"
+  # ...
+  engine_version = "8.0"
+}
+```
+
+With the pin, the plan shows no change to the instance or its parameter group.
+Without it, the plan creates a `mysql8.4` parameter group and asks RDS for a
+major version upgrade, which it refuses because the module does not set
+`allow_major_version_upgrade`; the apply fails at that step. Upgrading to 8.4
+is a separate, planned change: test it on a snapshot restore first, and note
+that the 8.4 parameter group uses `utf8mb4` where the 8.0 one used `utf8`.
 
 ## Upgrading from the 2021 template
 
