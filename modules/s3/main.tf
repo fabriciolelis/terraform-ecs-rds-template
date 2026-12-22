@@ -74,6 +74,23 @@ data "aws_cloudfront_origin_request_policy" "all_viewer" {
   name = "Managed-AllViewer"
 }
 
+# Client-side routing without distribution-wide custom error responses. Those
+# apply to every behaviour, so they also rewrote the API's own 403 and 404
+# answers into the app shell with a 200.
+resource "aws_cloudfront_function" "spa_fallback" {
+  name    = substr("spa-fallback-${replace(var.bucket_name, "/[^a-zA-Z0-9_-]/", "-")}", 0, 64)
+  runtime = "cloudfront-js-2.0"
+  comment = "Serve the app shell for client-side routes"
+  publish = true
+  code    = <<-EOT
+    function handler(event) {
+      var request = event.request;
+      request.uri = "/index.html";
+      return request;
+    }
+  EOT
+}
+
 resource "aws_cloudfront_distribution" "root_s3_distribution" {
 
   origin {
@@ -105,28 +122,21 @@ resource "aws_cloudfront_distribution" "root_s3_distribution" {
 
   aliases = [var.domain_name]
 
-  # Client-side routing: an unmatched path returns the app shell so the router
-  # can resolve it. A REST origin reports a missing key as 403, not 404.
-  custom_error_response {
-    error_caching_min_ttl = 0
-    error_code            = 403
-    response_code         = 200
-    response_page_path    = "/index.html"
-  }
-
-  custom_error_response {
-    error_caching_min_ttl = 0
-    error_code            = 404
-    response_code         = 200
-    response_page_path    = "/index.html"
-  }
-
+  # Only paths with no dot reach the default behaviour: client-side routes
+  # such as /settings, and /. The function serves them the app shell, so the
+  # router can resolve them in the browser. Caching is off for the same reason
+  # as the /index.html behaviour below.
   default_cache_behavior {
     allowed_methods        = ["GET", "HEAD"]
     cached_methods         = ["GET", "HEAD"]
     target_origin_id       = "s3-${var.bucket_name}"
-    cache_policy_id        = data.aws_cloudfront_cache_policy.caching_optimized.id
+    cache_policy_id        = data.aws_cloudfront_cache_policy.caching_disabled.id
     viewer_protocol_policy = "redirect-to-https"
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.spa_fallback.arn
+    }
   }
 
   # The shell must never be cached at the edge: a stale copy points at asset
@@ -148,6 +158,18 @@ resource "aws_cloudfront_distribution" "root_s3_distribution" {
     cache_policy_id          = data.aws_cloudfront_cache_policy.caching_disabled.id
     origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer.id
     viewer_protocol_policy   = "redirect-to-https"
+  }
+
+  # Static files: anything with a dot in its path. Listed after /api* so API
+  # paths such as /api/report.csv still reach the load balancer. A missing
+  # file returns the bucket's own 403 rather than the app shell.
+  ordered_cache_behavior {
+    path_pattern           = "*.*"
+    allowed_methods        = ["GET", "HEAD"]
+    cached_methods         = ["GET", "HEAD"]
+    target_origin_id       = "s3-${var.bucket_name}"
+    cache_policy_id        = data.aws_cloudfront_cache_policy.caching_optimized.id
+    viewer_protocol_policy = "redirect-to-https"
   }
 
   restrictions {

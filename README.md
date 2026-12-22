@@ -78,10 +78,18 @@ is forwarded to the load balancer with a shared secret header; the listener
 answers `403` to anything arriving without it, so the ALB cannot be used as a
 way around CloudFront.
 
-Unmatched paths return `/index.html` with a `200`, because the frontend is a
-single-page app whose router resolves them in the browser. A REST origin has
-no directory-index behaviour and reports a missing key as `403`, so both `403`
-and `404` map to the shell.
+The frontend is a single-page app, so a path without a dot, such as
+`/settings`, is a client-side route: a CloudFront Function on the default
+behaviour serves `/index.html` for it, and the router resolves it in the
+browser. A path with a dot is treated as a file and fetched from the bucket as
+is; a missing file returns the bucket's `403`, not the shell. Client-side
+routes therefore must not contain a dot. The shell is never cached at the
+edge, so a deploy takes effect on the next request.
+
+API responses reach the browser unchanged, errors included: a `404` or `403`
+from the application keeps its status and body. The SPA fallback is scoped to
+the S3 behaviours rather than done with distribution-wide custom error
+responses, which would rewrite the API's errors too.
 
 Tasks run in private subnets with no public IP. They reach ECR, Secrets
 Manager and CloudWatch outbound through the NAT gateways, and reach MySQL

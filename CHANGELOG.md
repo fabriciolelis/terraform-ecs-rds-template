@@ -15,6 +15,16 @@ All notable changes to this template are listed here. The format follows
   ruleset requires one check name that doesn't change when the Terraform
   version in the matrix is bumped.
 
+### Fixed
+
+- API errors reach the browser with the application's own status and body.
+  CloudFront used to answer every `403` and `404`, the API's included, with
+  `index.html` and a `200` (#21). A CloudFront Function now serves the app
+  shell only for paths without a dot. Two visible changes: a missing static
+  file returns the bucket's `403` instead of the shell, and a client-side
+  route that contains a dot (such as `/users/jane.doe`) is no longer served
+  the shell.
+
 ## [1.0.0] - 2026-12-18
 
 First versioned release. Changes are listed against the unversioned 2021
