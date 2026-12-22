@@ -153,17 +153,17 @@ terraform init -backend=false && terraform validate
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-| ---- | ----------- | ---- | ------- | :------: |
+|------|-------------|------|---------|:--------:|
 | <a name="input_admin_front_bucket"></a> [admin\_front\_bucket](#input\_admin\_front\_bucket) | Bucket name that stores the admin frontend | `string` | `"bucket-name.com"` | no |
 | <a name="input_admin_front_domain"></a> [admin\_front\_domain](#input\_admin\_front\_domain) | Domain name that serves the admin frontend | `string` | `"bucket-name.com"` | no |
 | <a name="input_alb_certificate_arn"></a> [alb\_certificate\_arn](#input\_alb\_certificate\_arn) | ARN of the ACM certificate the ALB serves, in the stack's region. It must cover admin\_front\_domain, because CloudFront forwards the viewer's Host header and validates the origin certificate against it | `string` | `"arn:aws:acm:region:account:certificate/certificate_ID"` | no |
 | <a name="input_app_bucket"></a> [app\_bucket](#input\_app\_bucket) | Bucket used by the application, created outside this stack. Empty grants the task no bucket access | `string` | `""` | no |
-| <a name="input_availability_zones"></a> [availability\_zones](#input\_availability\_zones) | a comma-separated list of availability zones, defaults to all AZ of the region, if set to something other than the defaults, both private\_subnets and public\_subnets have to be defined as well | `list(string)` | <pre>[<br/>  "us-west-2a",<br/>  "us-west-2b",<br/>  "us-west-2c"<br/>]</pre> | no |
+| <a name="input_availability_zones"></a> [availability\_zones](#input\_availability\_zones) | List of availability zones, defaults to us-west-2a, us-west-2b and us-west-2c. If set to something other than the defaults, both private\_subnets and public\_subnets have to be defined as well | `list(string)` | <pre>[<br/>  "us-west-2a",<br/>  "us-west-2b",<br/>  "us-west-2c"<br/>]</pre> | no |
 | <a name="input_cidr"></a> [cidr](#input\_cidr) | The CIDR block for the VPC. | `string` | `"10.0.0.0/16"` | no |
 | <a name="input_cloudfront_certificate_arn"></a> [cloudfront\_certificate\_arn](#input\_cloudfront\_certificate\_arn) | ARN of the ACM certificate CloudFront serves. It must live in us-east-1 | `string` | `"arn:aws:acm:region:account:certificate/certificate_ID"` | no |
 | <a name="input_container_cpu"></a> [container\_cpu](#input\_container\_cpu) | The number of cpu units used by the task | `number` | `512` | no |
 | <a name="input_container_memory"></a> [container\_memory](#input\_container\_memory) | The amount (in MiB) of memory used by the task | `number` | `2048` | no |
-| <a name="input_container_port"></a> [container\_port](#input\_container\_port) | The port where the Docker is exposed | `number` | `8080` | no |
+| <a name="input_container_port"></a> [container\_port](#input\_container\_port) | Port the container listens on | `number` | `8080` | no |
 | <a name="input_environment"></a> [environment](#input\_environment) | the name of your environment, e.g. "prod" | `string` | `"prod"` | no |
 | <a name="input_health_check_path"></a> [health\_check\_path](#input\_health\_check\_path) | Http path for task health check | `string` | `"/"` | no |
 | <a name="input_log_retention_days"></a> [log\_retention\_days](#input\_log\_retention\_days) | Days to keep the ECS task logs in CloudWatch. 0 keeps them forever | `number` | `90` | no |
@@ -180,7 +180,7 @@ terraform init -backend=false && terraform validate
 ## Outputs
 
 | Name | Description |
-| ---- | ----------- |
+|------|-------------|
 | <a name="output_aws_alb_target_group_arn"></a> [aws\_alb\_target\_group\_arn](#output\_aws\_alb\_target\_group\_arn) | Target group the service registers into |
 | <a name="output_aws_ecr_repository_url"></a> [aws\_ecr\_repository\_url](#output\_aws\_ecr\_repository\_url) | Repository to push images to |
 | <a name="output_cloudfront_domain_name"></a> [cloudfront\_domain\_name](#output\_cloudfront\_domain\_name) | Distribution domain name |

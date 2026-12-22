@@ -16,7 +16,7 @@ variable "environment" {
 }
 
 variable "availability_zones" {
-  description = "a comma-separated list of availability zones, defaults to all AZ of the region, if set to something other than the defaults, both private_subnets and public_subnets have to be defined as well"
+  description = "List of availability zones, defaults to us-west-2a, us-west-2b and us-west-2c. If set to something other than the defaults, both private_subnets and public_subnets have to be defined as well"
   type        = list(string)
   default     = ["us-west-2a", "us-west-2b", "us-west-2c"]
 }
@@ -46,7 +46,7 @@ variable "service_desired_count" {
 }
 
 variable "container_port" {
-  description = "The port where the Docker is exposed"
+  description = "Port the container listens on"
   type        = number
   default     = 8080
 }

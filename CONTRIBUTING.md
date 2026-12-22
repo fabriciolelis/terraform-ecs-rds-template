@@ -23,6 +23,7 @@ terraform fmt -recursive
 terraform init -backend=false && terraform validate
 tflint --init && tflint --recursive --config "$PWD/.tflint.hcl"
 checkov --directory . --config-file .checkov.yaml --compact --quiet
+terraform-docs -c .terraform-docs.yml .
 ```
 
 ## Guidelines
