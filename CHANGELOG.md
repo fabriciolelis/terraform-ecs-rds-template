@@ -10,6 +10,11 @@ All notable changes to this template are listed here. The format follows
 
 ### Added
 
+- `examples/github-actions`: OIDC roles, a plan/apply workflow and an app
+  deploy workflow (ECR and ECS for the API, S3 and CloudFront for the
+  frontend), with a setup guide.
+- Outputs for deploy tooling: `ecs_service_name`, `task_definition_family`,
+  `container_name`, `frontend_bucket_name` and `cloudfront_distribution_id`.
 - Generate the Inputs and Outputs tables in the README with terraform-docs, and check in CI that they stay up to date.
 - `ci-ok` CI job that passes only when every other job succeeds, so the branch
   ruleset requires one check name that doesn't change when the Terraform

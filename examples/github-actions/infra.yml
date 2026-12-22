@@ -1,0 +1,153 @@
+# Copy to .github/workflows/infra.yml in a repository made from the template.
+# Setup steps and the repository variables it reads: examples/github-actions/README.md.
+name: Infra
+
+on:
+  # Applies main without a commit, e.g. after changing the TFVARS variable.
+  # The production environment refuses any other branch.
+  workflow_dispatch:
+  pull_request:
+    paths: ["**.tf", ".terraform.lock.hcl", ".github/workflows/infra.yml"]
+  push:
+    branches: [main]
+    paths: ["**.tf", ".terraform.lock.hcl", ".github/workflows/infra.yml"]
+
+permissions: {}
+
+# Plans and applies queue separately: GitHub keeps one pending run per group,
+# so sharing a group would let a pull request push cancel a merged apply.
+# A newer plan replaces an older one for the same pull request. Applies never
+# cancel a running apply; if several merges queue while one waits for
+# approval, only the newest runs, and it plans from the latest main.
+concurrency:
+  group: terraform-${{ vars.TF_STATE_KEY }}-${{ github.event_name == 'pull_request' && github.ref || 'apply' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+jobs:
+  plan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # OIDC token for the plan role
+      pull-requests: write # comment the plan
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_wrapper: false
+
+      # Before terraform.tfvars exists: fmt checks .tfvars files too, and that
+      # file is not in the repository.
+      - name: terraform fmt
+        run: terraform fmt -check -recursive
+
+      - name: Write terraform.tfvars
+        env:
+          TFVARS: ${{ vars.TFVARS }}
+        run: printf '%s\n' "$TFVARS" > terraform.tfvars
+
+      - name: terraform init
+        env:
+          STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          STATE_KEY: ${{ vars.TF_STATE_KEY }}
+          REGION: ${{ vars.AWS_REGION }}
+        run: >-
+          terraform init -lockfile=readonly
+          -backend-config="bucket=$STATE_BUCKET"
+          -backend-config="key=$STATE_KEY"
+          -backend-config="region=$REGION"
+
+      - name: terraform plan
+        run: |
+          set -euo pipefail
+          terraform plan -no-color -lock-timeout=5m -out=tfplan
+          terraform show -no-color tfplan > plan.txt
+
+      - name: Comment the plan
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- terraform-plan -->';
+            // A comment holds at most 65536 characters.
+            let plan = fs.readFileSync('plan.txt', 'utf8');
+            if (plan.length > 60000) {
+              plan = plan.slice(0, 60000) + '\n... truncated, see the job log for the full plan';
+            }
+            const body = `${marker}\n### Terraform plan for ${context.payload.pull_request.head.sha.slice(0, 7)}\n\n\`\`\`\n${plan}\n\`\`\``;
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const previous = comments.find(c => c.user.type === 'Bot' && c.body.startsWith(marker));
+            if (previous) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+
+  apply:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Required reviewers approve the merged commit, before this job starts;
+    # nobody sees the plan below before it is applied. The deploy role trusts
+    # only jobs running in this environment.
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # OIDC token for the deploy role
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_wrapper: false
+
+      - name: Write terraform.tfvars
+        env:
+          TFVARS: ${{ vars.TFVARS }}
+        run: printf '%s\n' "$TFVARS" > terraform.tfvars
+
+      - name: terraform init
+        env:
+          STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          STATE_KEY: ${{ vars.TF_STATE_KEY }}
+          REGION: ${{ vars.AWS_REGION }}
+        run: >-
+          terraform init -lockfile=readonly
+          -backend-config="bucket=$STATE_BUCKET"
+          -backend-config="key=$STATE_KEY"
+          -backend-config="region=$REGION"
+
+      # Plan and apply in one job, with no pause between them: what is applied
+      # is exactly the plan printed in this log. The pull request comment is
+      # informational and may differ, if main or the real infrastructure moved
+      # after it was posted.
+      - name: terraform plan
+        run: terraform plan -no-color -lock-timeout=5m -out=tfplan
+
+      - name: terraform apply
+        run: terraform apply -no-color -lock-timeout=5m tfplan
