@@ -183,13 +183,18 @@ terraform init -backend=false && terraform validate
 |------|-------------|
 | <a name="output_aws_alb_target_group_arn"></a> [aws\_alb\_target\_group\_arn](#output\_aws\_alb\_target\_group\_arn) | Target group the service registers into |
 | <a name="output_aws_ecr_repository_url"></a> [aws\_ecr\_repository\_url](#output\_aws\_ecr\_repository\_url) | Repository to push images to |
+| <a name="output_cloudfront_distribution_id"></a> [cloudfront\_distribution\_id](#output\_cloudfront\_distribution\_id) | Distribution the frontend deploy invalidates |
 | <a name="output_cloudfront_domain_name"></a> [cloudfront\_domain\_name](#output\_cloudfront\_domain\_name) | Distribution domain name |
 | <a name="output_cloudfront_s3-admin-front_domain"></a> [cloudfront\_s3-admin-front\_domain](#output\_cloudfront\_s3-admin-front\_domain) | Deprecated: use cloudfront\_domain\_name |
+| <a name="output_container_name"></a> [container\_name](#output\_container\_name) | Container whose image the app deploy replaces |
 | <a name="output_database_secret_arn"></a> [database\_secret\_arn](#output\_database\_secret\_arn) | Secret holding the RDS master credentials, created and rotated by RDS |
 | <a name="output_ecs_cluster_name"></a> [ecs\_cluster\_name](#output\_ecs\_cluster\_name) | Cluster name, for deploy tooling |
+| <a name="output_ecs_service_name"></a> [ecs\_service\_name](#output\_ecs\_service\_name) | Service the app deploy updates |
 | <a name="output_executionRoleArn"></a> [executionRoleArn](#output\_executionRoleArn) | Deprecated: use execution\_role\_arn |
 | <a name="output_execution_role_arn"></a> [execution\_role\_arn](#output\_execution\_role\_arn) | Role ECS uses to pull images and inject secrets |
+| <a name="output_frontend_bucket_name"></a> [frontend\_bucket\_name](#output\_frontend\_bucket\_name) | Bucket the frontend deploy syncs the built site into |
 | <a name="output_taskRoleArn"></a> [taskRoleArn](#output\_taskRoleArn) | Deprecated: use task\_role\_arn |
+| <a name="output_task_definition_family"></a> [task\_definition\_family](#output\_task\_definition\_family) | Task definition family the app deploy registers new revisions into |
 | <a name="output_task_role_arn"></a> [task\_role\_arn](#output\_task\_role\_arn) | Role the application itself runs as |
 <!-- END_TF_DOCS -->
 

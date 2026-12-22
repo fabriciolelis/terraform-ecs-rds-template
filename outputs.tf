@@ -33,6 +33,31 @@ output "database_secret_arn" {
   value       = module.rds.master_user_secret_arn
 }
 
+output "ecs_service_name" {
+  description = "Service the app deploy updates"
+  value       = module.ecs.service_name
+}
+
+output "task_definition_family" {
+  description = "Task definition family the app deploy registers new revisions into"
+  value       = module.ecs.task_definition_family
+}
+
+output "container_name" {
+  description = "Container whose image the app deploy replaces"
+  value       = module.ecs.container_name
+}
+
+output "frontend_bucket_name" {
+  description = "Bucket the frontend deploy syncs the built site into"
+  value       = module.frontend.bucket_name
+}
+
+output "cloudfront_distribution_id" {
+  description = "Distribution the frontend deploy invalidates"
+  value       = module.frontend.distribution_id
+}
+
 # Deprecated names, kept so existing pipelines keep working. They will be
 # removed in the next major release.
 
