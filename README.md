@@ -149,6 +149,13 @@ To validate without touching the backend:
 terraform init -backend=false && terraform validate
 ```
 
+## Deploying
+
+[`examples/github-actions`](examples/github-actions) has two workflows to copy
+into your repository and the IAM roles they assume through OIDC, with no AWS
+keys stored in GitHub: one plans on pull requests and applies on `main`, the
+other builds the API image, rolls it out to ECS and uploads the frontend.
+
 <!-- BEGIN_TF_DOCS -->
 ## Inputs
 
@@ -197,6 +204,10 @@ terraform init -backend=false && terraform validate
 | <a name="output_task_definition_family"></a> [task\_definition\_family](#output\_task\_definition\_family) | Task definition family the app deploy registers new revisions into |
 | <a name="output_task_role_arn"></a> [task\_role\_arn](#output\_task\_role\_arn) | Role the application itself runs as |
 <!-- END_TF_DOCS -->
+
+`executionRoleArn`, `taskRoleArn` and `cloudfront_s3-admin-front_domain` are
+still published under their old names and will be removed in the next major
+release.
 
 The `rds` module exposes further variables with safe defaults —
 `instance_class`, `backup_retention_period`, `multi_az`, `deletion_protection`,
@@ -257,22 +268,6 @@ for sg in sg-ALB sg-TASK sg-RDS; do
 done
 ```
 
-## Outputs
-
-| Name | Description |
-| --- | --- |
-| `aws_alb_target_group_arn` | Target group the service registers into |
-| `aws_ecr_repository_url` | Repository to push images to |
-| `ecs_cluster_name` | Cluster name, for deploy tooling |
-| `execution_role_arn` | Role ECS uses to pull images and inject secrets |
-| `task_role_arn` | Role the application itself runs as |
-| `cloudfront_domain_name` | Distribution domain name |
-| `database_secret_arn` | Secret holding the RDS master credentials |
-
-`executionRoleArn`, `taskRoleArn` and `cloudfront_s3-admin-front_domain` are
-still published under their old names and will be removed in the next major
-release.
-
 ## Security posture
 
 - The frontend bucket blocks all public access and has ACLs disabled. Only the
@@ -307,7 +302,8 @@ ingress rule. Adding another rule that references it may need a quota increase.
 changes to `task_definition` and `desired_count`, so task definition edits here
 take effect on the pipeline's next deploy, not on `terraform apply`. That
 includes `DATABASE_SECRET_ARN`: it reaches running tasks only if the pipeline
-builds its revision from the Terraform-managed task definition.
+builds its revision from the Terraform-managed task definition. The
+[example deploy workflow](examples/github-actions/deploy-app.yml) does.
 
 **Rotating the origin header causes a short burst of 403s.** Replacing
 `random_password.origin_verify` updates the listener rule in seconds, while the

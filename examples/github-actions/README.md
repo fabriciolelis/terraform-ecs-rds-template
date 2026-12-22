@@ -1,0 +1,109 @@
+# Deploying with GitHub Actions
+
+Two workflows and the IAM roles they assume, for a repository made from this
+template. Nothing here runs in the template repository itself: copy the files
+into your own repository and follow the steps below.
+
+| File | What it does |
+| --- | --- |
+| `oidc-role.tf` (+ `variables.tf`, `outputs.tf`, `versions.tf`) | GitHub OIDC provider and two IAM roles. No AWS keys are stored in GitHub |
+| `infra.yml` | On a pull request: `fmt`, `plan`, and the plan posted as a comment. On `main`: plan and apply, behind the `production` environment |
+| `deploy-app.yml` | Builds the API image, pushes it to ECR tagged with the commit SHA and rolls it out to ECS; uploads the frontend to S3 and invalidates CloudFront |
+
+## Who can assume what
+
+| Role | Trusted subject | Permissions |
+| --- | --- | --- |
+| `<name>-github-plan` | `repo:<owner>/<repo>:pull_request` | `ReadOnlyAccess`, plus the state object and its lock |
+| `<name>-github-deploy` | `repo:<owner>/<repo>:environment:production` | `infra_policy_arns` (default `AdministratorAccess`), plus a scoped policy for the app deploy and the state |
+
+Pull requests from forks receive no OIDC token, so they cannot assume either
+role. Only jobs running in the `production` environment can assume the deploy
+role, so the environment's protection rules (required reviewers, allowed
+branches) decide who can apply and deploy.
+
+**Narrow the deploy role.** Applying the stack creates VPCs, IAM roles, RDS
+and CloudFront, which is why `infra_policy_arns` defaults to
+`AdministratorAccess`. Replace it with a policy scoped to your stack when you
+can. The app deploy permissions are a separate inline policy, so narrowing
+the infra policy does not break deploys.
+
+## Setup
+
+1. **Apply the stack** once from your machine, as in the main
+   [README](../../README.md#usage). Keep its outputs at hand:
+
+   ```bash
+   terraform output
+   ```
+
+2. **Create the roles.** Copy this folder somewhere outside the stack's root
+   (for example `ci/`), fill in a `terraform.tfvars` and apply it with its own
+   state key:
+
+   ```hcl
+   region                     = "us-west-2"
+   github_repository          = "octo-org/my-app"
+   name                       = "demo"        # the stack's name
+   environment                = "prod"        # the stack's environment
+   tf_state_bucket            = "your-terraform-state"
+   tf_state_key               = "ecs-rds/prod.tfstate"
+   frontend_bucket            = "<frontend_bucket_name output>"
+   cloudfront_distribution_id = "<cloudfront_distribution_id output>"
+   # create_oidc_provider = false   # if the account already has the GitHub provider
+   ```
+
+   ```bash
+   terraform init \
+     -backend-config="bucket=your-terraform-state" \
+     -backend-config="key=ecs-rds/github-roles.tfstate" \
+     -backend-config="region=us-west-2"
+   terraform apply
+   ```
+
+3. **Create the `production` environment** in the repository settings, with
+   required reviewers if every apply and deploy should wait for approval.
+
+4. **Set the repository variables** (Settings → Secrets and variables →
+   Actions → Variables). None of them is a secret.
+
+   | Variable | Value |
+   | --- | --- |
+   | `AWS_REGION` | The stack's region |
+   | `AWS_PLAN_ROLE_ARN` | `plan_role_arn` output of step 2 |
+   | `AWS_DEPLOY_ROLE_ARN` | `deploy_role_arn` output of step 2 |
+   | `TF_STATE_BUCKET` | State bucket |
+   | `TF_STATE_KEY` | The stack's state key |
+   | `TFVARS` | The full contents of the stack's `terraform.tfvars`. `*.tfvars` is ignored by git, so the workflow writes it from this variable. Keep secrets in Secrets Manager, as the stack already expects |
+   | `ECR_REPOSITORY_URL` | `aws_ecr_repository_url` output |
+   | `ECS_CLUSTER` | `ecs_cluster_name` output |
+   | `ECS_SERVICE` | `ecs_service_name` output |
+   | `TASK_DEFINITION_FAMILY` | `task_definition_family` output |
+   | `CONTAINER_NAME` | `container_name` output |
+   | `FRONTEND_BUCKET` | `frontend_bucket_name` output |
+   | `CLOUDFRONT_DISTRIBUTION_ID` | `cloudfront_distribution_id` output |
+
+5. **Copy the workflows** into `.github/workflows/`. In `deploy-app.yml`,
+   replace the API build context (`api`), the frontend build step, `DIST` and
+   the `paths` filter with your own layout. Until the frontend build is in
+   place, that job fails on purpose instead of syncing an empty folder with
+   `--delete`.
+
+## How a deploy works
+
+**Infra.** The pull request comment shows the plan against the state at that
+moment. On merge, the `apply` job plans again and applies exactly that plan,
+which is printed in its log; read it before approving if `main` moved since
+the comment.
+
+**API.** The image is tagged with the commit SHA. The new task definition
+revision starts from the family's latest registered revision, which carries
+the environment variables, secrets and roles Terraform set (including
+`DATABASE_SECRET_ARN`); only the image changes. The job waits for the service
+to become stable, and the service's circuit breaker rolls back a deployment
+whose tasks never become healthy, failing the job.
+
+**Frontend.** Assets are uploaded first with a one-year `Cache-Control` and
+`--delete`, excluding `index.html`. `index.html` goes last with `no-cache`, so
+it never points at assets that are not there yet. Then the distribution is
+invalidated.
