@@ -19,6 +19,7 @@ All notable changes to this template are listed here. The format follows
 - `ci-ok` CI job that passes only when every other job succeeds, so the branch
   ruleset requires one check name that doesn't change when the Terraform
   version in the matrix is bumped.
+- CloudFront response headers policy (CKV2_AWS_32).
 
 ### Changed
 

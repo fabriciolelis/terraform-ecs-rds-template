@@ -37,7 +37,6 @@ skip-check:
   - CKV2_AWS_28  # WAF on the ALB
   - CKV_AWS_68   # WAF on CloudFront
   - CKV2_AWS_47  # WAF managed rules for Log4j
-  - CKV2_AWS_32  # CloudFront response headers policy
   - CKV_AWS_86   # CloudFront access logs
   - CKV_AWS_91   # ALB access logs
   - CKV_AWS_18   # S3 access logs

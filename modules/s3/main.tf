@@ -127,11 +127,12 @@ resource "aws_cloudfront_distribution" "root_s3_distribution" {
   # router can resolve them in the browser. Caching is off for the same reason
   # as the /index.html behaviour below.
   default_cache_behavior {
-    allowed_methods        = ["GET", "HEAD"]
-    cached_methods         = ["GET", "HEAD"]
-    target_origin_id       = "s3-${var.bucket_name}"
-    cache_policy_id        = data.aws_cloudfront_cache_policy.caching_disabled.id
-    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods            = ["GET", "HEAD"]
+    cached_methods             = ["GET", "HEAD"]
+    target_origin_id           = "s3-${var.bucket_name}"
+    cache_policy_id            = data.aws_cloudfront_cache_policy.caching_disabled.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.security_headers.id
+    viewer_protocol_policy     = "redirect-to-https"
 
     function_association {
       event_type   = "viewer-request"
@@ -142,12 +143,13 @@ resource "aws_cloudfront_distribution" "root_s3_distribution" {
   # The shell must never be cached at the edge: a stale copy points at asset
   # filenames the next deploy has already replaced.
   ordered_cache_behavior {
-    path_pattern           = "/index.html"
-    allowed_methods        = ["GET", "HEAD"]
-    cached_methods         = ["GET", "HEAD"]
-    target_origin_id       = "s3-${var.bucket_name}"
-    cache_policy_id        = data.aws_cloudfront_cache_policy.caching_disabled.id
-    viewer_protocol_policy = "redirect-to-https"
+    path_pattern               = "/index.html"
+    allowed_methods            = ["GET", "HEAD"]
+    cached_methods             = ["GET", "HEAD"]
+    target_origin_id           = "s3-${var.bucket_name}"
+    cache_policy_id            = data.aws_cloudfront_cache_policy.caching_disabled.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.security_headers.id
+    viewer_protocol_policy     = "redirect-to-https"
   }
 
   ordered_cache_behavior {
