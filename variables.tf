@@ -31,12 +31,20 @@ variable "private_subnets" {
   description = "a list of CIDRs for private subnets in your VPC, must be set if the cidr variable is defined, needs to have as many elements as there are availability zones"
   type        = list(string)
   default     = ["10.0.0.0/20", "10.0.32.0/20", "10.0.64.0/20"]
+  validation {
+    condition     = length(var.private_subnets) == length(var.availability_zones)
+    error_message = "private_subnets must contain one subnet per availability zone. Got ${length(var.private_subnets)} subnets and ${length(var.availability_zones)} availability zones."
+  }
 }
 
 variable "public_subnets" {
   description = "a list of CIDRs for public subnets in your VPC, must be set if the cidr variable is defined, needs to have as many elements as there are availability zones"
   type        = list(string)
   default     = ["10.0.16.0/20", "10.0.48.0/20", "10.0.80.0/20"]
+  validation {
+    condition     = length(var.public_subnets) == length(var.availability_zones)
+    error_message = "public_subnets must contain one subnet per availability zone. Got ${length(var.public_subnets)} subnets and ${length(var.availability_zones)} availability zones."
+  }
 }
 
 variable "service_desired_count" {
