@@ -105,5 +105,6 @@ module "ecs" {
   container_secrets_arns = concat(var.secrets_arn, [module.rds.master_user_secret_arn])
   app_bucket             = var.app_bucket
   log_retention_days     = var.log_retention_days
+  container_insights     = var.container_insights
 }
 

@@ -125,6 +125,10 @@ resource "aws_iam_role_policy" "task" {
 
 resource "aws_ecs_cluster" "main" {
   name = "${var.name}-cluster-${var.environment}"
+  setting {
+    name  = "containerInsights"
+    value = var.container_insights ? "enabled" : "disabled"
+  }
 }
 
 resource "aws_cloudwatch_log_group" "main" {

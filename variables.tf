@@ -139,3 +139,9 @@ variable "log_retention_days" {
   type        = number
   default     = 90
 }
+
+variable "container_insights" {
+  description = "Enable ECS Container Insights. Off by default because it adds CloudWatch cost"
+  type        = bool
+  default     = false
+}
