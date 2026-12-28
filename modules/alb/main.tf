@@ -6,12 +6,12 @@ resource "aws_alb_target_group" "main" {
   target_type = "ip"
 
   health_check {
-    healthy_threshold   = "5"
-    interval            = "30"
+    healthy_threshold   = 5
+    interval            = 30
     protocol            = "HTTP"
     matcher             = "200"
     path                = var.health_check_path
-    unhealthy_threshold = "5"
+    unhealthy_threshold = 5
   }
 
   tags = {
