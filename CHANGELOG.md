@@ -47,6 +47,9 @@ All notable changes to this template are listed here. The format follows
   replaced. A `name` that RDS would refuse (uppercase, underscores, or not
   starting with a letter) now fails at plan time instead of late in the
   first apply.
+- `terraform plan` now fails when the number of `private_subnets` or
+  `public_subnets` does not match the number of `availability_zones`
+  (#33).
 
 ## [1.0.0] - 2026-12-18
 
