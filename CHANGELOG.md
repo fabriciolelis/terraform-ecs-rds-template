@@ -19,7 +19,11 @@ All notable changes to this template are listed here. The format follows
 - `ci-ok` CI job that passes only when every other job succeeds, so the branch
   ruleset requires one check name that doesn't change when the Terraform
   version in the matrix is bumped.
-- `container_insights` input to enable ECS Container Insights, off by default because it adds CloudWatch cost (#12).
+- `container_insights` input to enable ECS Container Insights, off by default
+  because it adds CloudWatch cost (#12). The cluster now always sets
+  `containerInsights` instead of inheriting the account default.
+  **Existing stacks:** if Container Insights is on by default in your account,
+  set `container_insights = true` before upgrading, or the plan turns it off.
 
 ### Changed
 
