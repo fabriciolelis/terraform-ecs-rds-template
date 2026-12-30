@@ -37,38 +37,10 @@ take longest to get right are wired together here already:
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    R53["Route 53<br/>A alias record"]
-    CF["CloudFront<br/>/api* to ALB, everything else to S3"]
-    S3[("S3 bucket<br/>private, reachable only via OAC")]
-
-    subgraph VPC["VPC 10.0.0.0/16"]
-        subgraph PUB["Public subnets x3"]
-            ALB["Application Load Balancer<br/>443 from CloudFront ranges only"]
-            NAT["NAT gateway<br/>one per AZ, with an EIP"]
-        end
-        subgraph PRIV["Private subnets x3"]
-            ECS["ECS Fargate<br/>service + task definition"]
-            RDS[("RDS MySQL 8.4<br/>encrypted, not publicly accessible")]
-        end
-    end
-
-    ECR["ECR<br/>keeps the last 10 images"]
-    SM["Secrets Manager<br/>RDS-managed credentials"]
-    CW["CloudWatch Logs"]
-
-    R53 --> CF
-    CF -->|"signed SigV4"| S3
-    CF -->|"X-Origin-Verify header"| ALB
-    ALB --> ECS
-    ECS --> RDS
-    ECS -->|"egress"| NAT
-    ECR --> ECS
-    SM --> ECS
-    ECS --> CW
-    RDS -.->|"creates and rotates"| SM
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.svg">
+  <img src="docs/architecture-light.svg" alt="Architecture diagram. The browser resolves the domain through a Route 53 alias record and calls CloudFront over HTTPS. CloudFront, with an SPA fallback function, reads static files from a private S3 bucket using SigV4, and forwards /api* with a shared secret header to an Application Load Balancer that accepts 443 from CloudFront only. The load balancer sits in the public subnets and sends requests to ECS Fargate tasks in the private subnets, which connect to an encrypted RDS MySQL 8.4 database on port 3306. The tasks reach ECR, CloudWatch Logs and Secrets Manager through the NAT gateways. RDS creates and rotates the database secret in Secrets Manager.">
+</picture>
 
 ### Request path
 

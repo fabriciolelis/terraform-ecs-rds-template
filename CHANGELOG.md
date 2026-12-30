@@ -27,6 +27,9 @@ All notable changes to this template are listed here. The format follows
 
 ### Changed
 
+- The README architecture diagram is now a light and dark SVG generated from
+  `docs/architecture.json`. It adds the browser and the SPA fallback function,
+  and shows image pulls, logs and secret reads going through the NAT gateways.
 - New stacks run MySQL 8.4 instead of 8.0. RDS standard support for 8.0 ended
   on 31 July 2026, so 8.0 is billed under RDS Extended Support (#25). The
   8.4 parameter group sets `character_set_server` and `character_set_client`

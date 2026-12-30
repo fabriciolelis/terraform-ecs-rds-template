@@ -26,6 +26,23 @@ checkov --directory . --config-file .checkov.yaml --compact --quiet
 terraform-docs -c .terraform-docs.yml .
 ```
 
+## Updating the architecture diagram
+
+The diagram in the README is generated with
+[Archify](https://github.com/tt-a1i/archify) 3.5.0 from
+`docs/architecture.json`. Edit that file, not the SVGs. Then, with `ARCHIFY`
+pointing at the `archify` folder of the release and Chrome or Chromium
+installed (needs Node 18 or later):
+
+```bash
+node "$ARCHIFY/bin/archify.mjs" deliver architecture docs/architecture.json /tmp/architecture.html
+rm -f docs/architecture-light.svg docs/architecture-dark.svg
+node "$ARCHIFY/bin/export-svg.mjs" /tmp/architecture.html docs/architecture-light.svg light
+node "$ARCHIFY/bin/export-svg.mjs" /tmp/architecture.html docs/architecture-dark.svg dark
+```
+
+Commit the JSON and both SVGs together.
+
 ## Guidelines
 
 - Keep defaults safe and cheap. A feature that costs money, such as a WAF or
