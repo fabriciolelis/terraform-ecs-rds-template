@@ -12,11 +12,11 @@
       "type": "external",
       "label": "Browser",
       "pos": [
-        40,
-        190
+        320,
+        40
       ],
       "size": [
-        140,
+        200,
         64
       ]
     },
@@ -30,7 +30,7 @@
         40
       ],
       "size": [
-        140,
+        180,
         64
       ]
     },
@@ -40,11 +40,11 @@
       "label": "CloudFront",
       "sublabel": "SPA fallback function",
       "pos": [
-        300,
-        190
+        320,
+        170
       ],
       "size": [
-        170,
+        200,
         64
       ]
     },
@@ -54,11 +54,11 @@
       "label": "S3 bucket",
       "sublabel": "private frontend",
       "pos": [
-        300,
-        40
+        40,
+        170
       ],
       "size": [
-        170,
+        180,
         64
       ]
     },
@@ -68,11 +68,11 @@
       "label": "Load Balancer",
       "sublabel": "443 from CloudFront",
       "pos": [
-        600,
-        190
+        320,
+        350
       ],
       "size": [
-        160,
+        200,
         64
       ]
     },
@@ -82,11 +82,11 @@
       "label": "ECS Fargate",
       "sublabel": "API tasks",
       "pos": [
-        880,
-        190
+        610,
+        350
       ],
       "size": [
-        160,
+        180,
         64
       ]
     },
@@ -96,11 +96,11 @@
       "label": "RDS MySQL 8.4",
       "sublabel": "encrypted",
       "pos": [
-        1160,
-        190
+        610,
+        510
       ],
       "size": [
-        160,
+        180,
         64
       ]
     },
@@ -110,11 +110,11 @@
       "label": "NAT gateway",
       "sublabel": "one per AZ",
       "pos": [
-        600,
-        370
+        320,
+        510
       ],
       "size": [
-        160,
+        200,
         64
       ]
     },
@@ -124,11 +124,11 @@
       "label": "ECR",
       "sublabel": "images",
       "pos": [
-        330,
-        530
+        40,
+        750
       ],
       "size": [
-        160,
+        180,
         64
       ]
     },
@@ -138,11 +138,11 @@
       "label": "CloudWatch",
       "sublabel": "task logs",
       "pos": [
-        600,
-        530
+        320,
+        750
       ],
       "size": [
-        160,
+        200,
         64
       ]
     },
@@ -152,11 +152,11 @@
       "label": "Secrets Manager",
       "sublabel": "DB credentials",
       "pos": [
-        1160,
-        530
+        610,
+        750
       ],
       "size": [
-        160,
+        180,
         64
       ]
     }
@@ -189,7 +189,7 @@
         "ecs",
         "rds"
       ],
-      "pad": 72
+      "pad": 56
     }
   ],
   "connections": [
@@ -199,48 +199,56 @@
       "to": "r53",
       "label": "DNS lookup",
       "variant": "dashed",
-      "fromSide": "top",
-      "toSide": "bottom"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "https",
       "from": "users",
       "to": "cf",
       "label": "HTTPS",
-      "variant": "emphasis"
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top"
     },
     {
       "id": "static",
       "from": "cf",
       "to": "s3",
       "label": "static, SigV4",
-      "fromSide": "top",
-      "toSide": "bottom"
+      "fromSide": "left",
+      "toSide": "right"
     },
     {
       "id": "api",
       "from": "cf",
       "to": "alb",
       "label": "/api* + secret",
-      "variant": "emphasis"
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top"
     },
     {
       "id": "to-task",
       "from": "alb",
-      "to": "ecs"
+      "to": "ecs",
+      "fromSide": "right",
+      "toSide": "left"
     },
     {
       "id": "sql",
       "from": "ecs",
       "to": "rds",
-      "label": "3306"
+      "label": "3306",
+      "fromSide": "bottom",
+      "toSide": "top"
     },
     {
       "id": "egress",
       "from": "ecs",
       "to": "nat",
       "label": "egress",
-      "fromSide": "bottom",
+      "fromSide": "left",
       "toSide": "right"
     },
     {
