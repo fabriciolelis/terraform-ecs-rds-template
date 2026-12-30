@@ -177,6 +177,7 @@ other builds the API image, rolls it out to ECS and uploads the frontend.
 | <a name="input_cidr"></a> [cidr](#input\_cidr) | The CIDR block for the VPC. | `string` | `"10.0.0.0/16"` | no |
 | <a name="input_cloudfront_certificate_arn"></a> [cloudfront\_certificate\_arn](#input\_cloudfront\_certificate\_arn) | ARN of the ACM certificate CloudFront serves. It must live in us-east-1 | `string` | `"arn:aws:acm:region:account:certificate/certificate_ID"` | no |
 | <a name="input_container_cpu"></a> [container\_cpu](#input\_container\_cpu) | The number of cpu units used by the task | `number` | `512` | no |
+| <a name="input_container_insights"></a> [container\_insights](#input\_container\_insights) | Enable ECS Container Insights. Off by default because it adds CloudWatch cost | `bool` | `false` | no |
 | <a name="input_container_memory"></a> [container\_memory](#input\_container\_memory) | The amount (in MiB) of memory used by the task | `number` | `2048` | no |
 | <a name="input_container_port"></a> [container\_port](#input\_container\_port) | Port the container listens on | `number` | `8080` | no |
 | <a name="input_environment"></a> [environment](#input\_environment) | the name of your environment, e.g. "prod" | `string` | `"prod"` | no |
