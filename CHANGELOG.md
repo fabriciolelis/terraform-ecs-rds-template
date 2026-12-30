@@ -29,6 +29,8 @@ All notable changes to this template are listed here. The format follows
   to `utf8mb4`. **Existing stacks:** set `engine_version = "8.0"` on the `rds`
   module call before upgrading, or the plan attempts a major version upgrade
   that RDS refuses. See "Upgrading to the current version" in the README.
+- ALB health check thresholds and interval use numbers instead of strings
+  (#34). Health check behavior remains unchanged.
 
 ### Fixed
 
