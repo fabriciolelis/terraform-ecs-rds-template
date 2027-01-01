@@ -7,6 +7,17 @@ All notable changes to this template are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Two environments of one stack can share an AWS account, and two stacks with
+  the same environment can share a region (#26). The names of the two task
+  roles and of the secrets policy now include `environment`, and the name of
+  the RDS subnet group includes `name`.
+  **Existing stacks:** these four resources keep their names, so nothing is
+  replaced. Only the `Name` tag of the subnet group changes. If you copied
+  `examples/github-actions` and take its new version, keep the old role names
+  in the `PassTaskRoles` statement of `oidc-role.tf`.
+
 ## [2.0.0] - 2027-01-01
 
 The `v1.0.0` tag holds the 2021 template, so this is the first tag that

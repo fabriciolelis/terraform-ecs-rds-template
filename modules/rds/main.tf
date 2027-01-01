@@ -12,11 +12,17 @@ locals {
 }
 
 resource "aws_db_subnet_group" "rds_subnet_group" {
-  name       = "${var.environment}-rds-subnet-group"
+  name       = "${var.name}-${var.environment}-rds-subnet-group"
   subnet_ids = var.subnets[*].id
   tags = {
     "Environment" = var.environment
-    "Name"        = "${var.environment}-rds-subnet-group"
+    "Name"        = "${var.name}-${var.environment}-rds-subnet-group"
+  }
+
+  # RDS moves an instance only to a subnet group in another VPC, so a new name
+  # would fail on a stack that exists. It keeps the one it has.
+  lifecycle {
+    ignore_changes = [name]
   }
 }
 
