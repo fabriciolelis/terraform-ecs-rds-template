@@ -1,0 +1,288 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "terraform-ecs-rds-template",
+    "output": "architecture.html",
+    "quality_profile": "standard"
+  },
+  "components": [
+    {
+      "id": "users",
+      "type": "external",
+      "label": "Browser",
+      "pos": [
+        320,
+        40
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "r53",
+      "type": "cloud",
+      "label": "Route 53",
+      "sublabel": "A alias record",
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "cf",
+      "type": "cloud",
+      "label": "CloudFront",
+      "sublabel": "SPA fallback function",
+      "pos": [
+        320,
+        170
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "s3",
+      "type": "cloud",
+      "label": "S3 bucket",
+      "sublabel": "private frontend",
+      "pos": [
+        40,
+        170
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "alb",
+      "type": "cloud",
+      "label": "Load Balancer",
+      "sublabel": "443 from CloudFront",
+      "pos": [
+        320,
+        350
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "ecs",
+      "type": "backend",
+      "label": "ECS Fargate",
+      "sublabel": "API tasks",
+      "pos": [
+        610,
+        350
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "rds",
+      "type": "database",
+      "label": "RDS MySQL 8.4",
+      "sublabel": "encrypted",
+      "pos": [
+        610,
+        510
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "nat",
+      "type": "cloud",
+      "label": "NAT gateway",
+      "sublabel": "one per AZ",
+      "pos": [
+        320,
+        510
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "ecr",
+      "type": "cloud",
+      "label": "ECR",
+      "sublabel": "images",
+      "pos": [
+        40,
+        750
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "cw",
+      "type": "cloud",
+      "label": "CloudWatch",
+      "sublabel": "task logs",
+      "pos": [
+        320,
+        750
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "sm",
+      "type": "security",
+      "label": "Secrets Manager",
+      "sublabel": "DB credentials",
+      "pos": [
+        610,
+        750
+      ],
+      "size": [
+        180,
+        64
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "security-group",
+      "label": "Public subnets x3",
+      "wraps": [
+        "alb",
+        "nat"
+      ],
+      "pad": 16
+    },
+    {
+      "kind": "security-group",
+      "label": "Private subnets x3",
+      "wraps": [
+        "ecs",
+        "rds"
+      ],
+      "pad": 16
+    },
+    {
+      "kind": "region",
+      "label": "VPC 10.0.0.0/16",
+      "wraps": [
+        "alb",
+        "nat",
+        "ecs",
+        "rds"
+      ],
+      "pad": 56
+    }
+  ],
+  "connections": [
+    {
+      "id": "dns",
+      "from": "users",
+      "to": "r53",
+      "label": "DNS lookup",
+      "variant": "dashed",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "https",
+      "from": "users",
+      "to": "cf",
+      "label": "HTTPS",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "static",
+      "from": "cf",
+      "to": "s3",
+      "label": "static, SigV4",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "api",
+      "from": "cf",
+      "to": "alb",
+      "label": "/api* + secret",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "to-task",
+      "from": "alb",
+      "to": "ecs",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "sql",
+      "from": "ecs",
+      "to": "rds",
+      "label": "3306",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "egress",
+      "from": "ecs",
+      "to": "nat",
+      "label": "egress",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "pull",
+      "from": "nat",
+      "to": "ecr",
+      "label": "pull image",
+      "fromSide": "left",
+      "toSide": "top"
+    },
+    {
+      "id": "logs",
+      "from": "nat",
+      "to": "cw",
+      "label": "logs",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "secrets",
+      "from": "nat",
+      "to": "sm",
+      "label": "read secret",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "rotate",
+      "from": "rds",
+      "to": "sm",
+      "label": "rotates",
+      "variant": "security",
+      "fromSide": "bottom",
+      "toSide": "top"
+    }
+  ]
+}
