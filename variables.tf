@@ -116,21 +116,27 @@ variable "zone_id" {
 }
 
 variable "secrets_arn" {
-  description = "ARNs of existing Secrets Manager secrets the task is allowed to read"
+  description = "Full ARNs of existing Secrets Manager secrets the task is allowed to read, including the six random characters AWS adds to the end"
   type        = list(string)
-  default = ["arn:aws:secretsmanager:us-east-2:111122223333:secret:SecretName"
-  ]
+  default     = ["arn:aws:secretsmanager:us-east-2:111122223333:secret:SecretName-AbCdEf"]
+
+  # IAM compares the whole ARN, so one without the suffix matches nothing and
+  # the task fails to start. IAM wildcards (* and ?) do match, so allow them.
+  validation {
+    condition     = alltrue([for arn in var.secrets_arn : can(regex(":secret:[^:]*(-[A-Za-z0-9]{6}|[*?])$", arn))])
+    error_message = "Each secrets_arn must be a full secret ARN, ending in a hyphen and six random characters, with no JSON key. Get it with: aws secretsmanager describe-secret --secret-id NAME --query ARN --output text"
+  }
 }
 
 variable "secrets_values" {
-  description = "Secrets injected into the container as environment variables, as {name, valueFrom} pairs"
+  description = "Secrets injected into the container as environment variables, as {name, valueFrom} pairs. valueFrom starts with the full secret ARN, as in secrets_arn"
   type = list(object({
     name      = string
     valueFrom = string
   }))
   default = [
     {
-      valueFrom = "arn:aws:secretsmanager:us-east-2:111122223333:secret:SecretName:VARIABLE_NAME::",
+      valueFrom = "arn:aws:secretsmanager:us-east-2:111122223333:secret:SecretName-AbCdEf:VARIABLE_NAME::",
       name      = "VARIABLE_NAME"
     }
   ]

@@ -68,6 +68,11 @@ All notable changes to this template are listed here. The format follows
 - `terraform plan` now fails when the number of `private_subnets` or
   `public_subnets` does not match the number of `availability_zones`
   (#33).
+- `terraform plan` now fails when an ARN in `secrets_arn` lacks the six random
+  characters Secrets Manager adds to the end (#22). IAM never matched such an
+  ARN, so the task stopped with `AccessDeniedException`. The defaults and
+  `terraform.tfvars.example` now show full ARNs. ARNs that end in an IAM
+  wildcard, such as `demo-app-??????`, are still accepted.
 
 ## [1.0.0] - 2026-12-18
 
