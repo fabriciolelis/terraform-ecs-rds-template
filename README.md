@@ -178,22 +178,15 @@ other builds the API image, rolls it out to ECS and uploads the frontend.
 | <a name="output_aws_ecr_repository_url"></a> [aws\_ecr\_repository\_url](#output\_aws\_ecr\_repository\_url) | Repository to push images to |
 | <a name="output_cloudfront_distribution_id"></a> [cloudfront\_distribution\_id](#output\_cloudfront\_distribution\_id) | Distribution the frontend deploy invalidates |
 | <a name="output_cloudfront_domain_name"></a> [cloudfront\_domain\_name](#output\_cloudfront\_domain\_name) | Distribution domain name |
-| <a name="output_cloudfront_s3-admin-front_domain"></a> [cloudfront\_s3-admin-front\_domain](#output\_cloudfront\_s3-admin-front\_domain) | Deprecated: use cloudfront\_domain\_name |
 | <a name="output_container_name"></a> [container\_name](#output\_container\_name) | Container whose image the app deploy replaces |
 | <a name="output_database_secret_arn"></a> [database\_secret\_arn](#output\_database\_secret\_arn) | Secret holding the RDS master credentials, created and rotated by RDS |
 | <a name="output_ecs_cluster_name"></a> [ecs\_cluster\_name](#output\_ecs\_cluster\_name) | Cluster name, for deploy tooling |
 | <a name="output_ecs_service_name"></a> [ecs\_service\_name](#output\_ecs\_service\_name) | Service the app deploy updates |
-| <a name="output_executionRoleArn"></a> [executionRoleArn](#output\_executionRoleArn) | Deprecated: use execution\_role\_arn |
 | <a name="output_execution_role_arn"></a> [execution\_role\_arn](#output\_execution\_role\_arn) | Role ECS uses to pull images and inject secrets |
 | <a name="output_frontend_bucket_name"></a> [frontend\_bucket\_name](#output\_frontend\_bucket\_name) | Bucket the frontend deploy syncs the built site into |
-| <a name="output_taskRoleArn"></a> [taskRoleArn](#output\_taskRoleArn) | Deprecated: use task\_role\_arn |
 | <a name="output_task_definition_family"></a> [task\_definition\_family](#output\_task\_definition\_family) | Task definition family the app deploy registers new revisions into |
 | <a name="output_task_role_arn"></a> [task\_role\_arn](#output\_task\_role\_arn) | Role the application itself runs as |
 <!-- END_TF_DOCS -->
-
-`executionRoleArn`, `taskRoleArn` and `cloudfront_s3-admin-front_domain` are
-still published under their old names and will be removed in the next major
-release.
 
 The `rds` module exposes further variables with safe defaults —
 `instance_class`, `backup_retention_period`, `multi_az`, `deletion_protection`,
@@ -209,14 +202,36 @@ gateway per AZ, three in total. For development and staging, set
 that AZ fails. Check current prices on the
 [AWS pricing pages](https://aws.amazon.com/pricing/) for your region.
 
-## Upgrading to the current version
+## Upgrading to 2.0.0
 
-See [CHANGELOG.md](CHANGELOG.md). In short: rename `tsl_certificate_arn` to
-`alb_certificate_arn` and `tsl_certificatecloudfront` to
-`cloudfront_certificate_arn` wherever you pass them. The renamed module calls
-move their state automatically through `moved` blocks. Run
-`terraform plan` first: it should show in-place updates only (log retention,
-ECR scanning, ALB header handling and rule descriptions).
+The `v1.0.0` tag holds the 2021 template. If your stack comes from that tag,
+follow [Upgrading from the 2021 template](#upgrading-from-the-2021-template)
+as well as this section.
+
+Before the first apply:
+
+1. Pin MySQL 8.0 if the database was created on it (see below).
+2. Replace the removed outputs wherever your pipelines read them:
+
+   | Removed | Use |
+   |---------|-----|
+   | `executionRoleArn` | `execution_role_arn` |
+   | `taskRoleArn` | `task_role_arn` |
+   | `cloudfront_s3-admin-front_domain` | `cloudfront_domain_name` |
+
+3. Check that the frontend domain and all its subdomains support HTTPS.
+   CloudFront now sends HSTS, and browsers remember it for a year, even if you
+   roll back.
+4. Set `container_insights = true` if Container Insights is on by default in
+   your AWS account and you want to keep it.
+5. Use full ARNs in `secrets_arn`, with the six-character suffix.
+6. If you still pass `tsl_certificate_arn` or `tsl_certificatecloudfront`,
+   rename them to `alb_certificate_arn` and `cloudfront_certificate_arn`.
+
+Then run `terraform plan -out=tfplan` and read it before applying. It should
+not replace or destroy the database, the frontend bucket or the distribution.
+The renamed module calls move their state through `moved` blocks. See
+[CHANGELOG.md](CHANGELOG.md) for every change.
 
 **Keep an existing database on MySQL 8.0.** New stacks now get MySQL 8.4,
 because RDS standard support for 8.0 ended on 31 July 2026 and 8.0 is billed

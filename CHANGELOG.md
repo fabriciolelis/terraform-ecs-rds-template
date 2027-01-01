@@ -5,8 +5,24 @@ All notable changes to this template are listed here. The format follows
 [Semantic Versioning](https://semver.org/).
 
 
-
 ## [Unreleased]
+
+## [2.0.0] - 2027-01-01
+
+The `v1.0.0` tag holds the 2021 template, so this is the first tag that
+includes the changes listed under 1.0.0 as well. Read "Upgrading to 2.0.0" in
+the README before you upgrade an existing stack.
+
+### Breaking
+
+- Outputs `executionRoleArn`, `taskRoleArn` and
+  `cloudfront_s3-admin-front_domain` are removed. Use `execution_role_arn`,
+  `task_role_arn` and `cloudfront_domain_name`.
+- The default MySQL version is 8.4. A stack created on 8.0 must set
+  `engine_version = "8.0"` on the `rds` module call (details under "Changed").
+- `terraform plan` rejects inputs that used to fail later: a subnet count that
+  does not match the availability zones, a secret ARN without its suffix, and
+  a `name` that RDS would refuse (details under "Fixed").
 
 ### Added
 
@@ -43,7 +59,7 @@ All notable changes to this template are listed here. The format follows
   8.4 parameter group sets `character_set_server` and `character_set_client`
   to `utf8mb4`. **Existing stacks:** set `engine_version = "8.0"` on the `rds`
   module call before upgrading, or the plan attempts a major version upgrade
-  that RDS refuses. See "Upgrading to the current version" in the README.
+  that RDS refuses. See "Upgrading to 2.0.0" in the README.
 - ALB health check thresholds and interval use numbers instead of strings
   (#34). Health check behavior remains unchanged.
 
@@ -77,7 +93,8 @@ All notable changes to this template are listed here. The format follows
 ## [1.0.0] - 2026-12-18
 
 First versioned release. Changes are listed against the unversioned 2021
-template.
+template. The `v1.0.0` tag points at that 2021 template, not at these changes;
+the first tag that includes them is `v2.0.0`.
 
 
 ### Breaking
@@ -119,5 +136,6 @@ template.
   `cloudfront_s3-admin-front_domain`. They still work and will be removed in
   the next major release.
 
-[Unreleased]: https://github.com/fabriciolelis/terraform-ecs-rds-template/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/fabriciolelis/terraform-ecs-rds-template/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/fabriciolelis/terraform-ecs-rds-template/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/fabriciolelis/terraform-ecs-rds-template/releases/tag/v1.0.0

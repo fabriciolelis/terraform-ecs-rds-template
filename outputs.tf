@@ -57,21 +57,3 @@ output "cloudfront_distribution_id" {
   description = "Distribution the frontend deploy invalidates"
   value       = module.frontend.distribution_id
 }
-
-# Deprecated names, kept so existing pipelines keep working. They will be
-# removed in the next major release.
-
-output "executionRoleArn" {
-  description = "Deprecated: use execution_role_arn"
-  value       = module.ecs.executionRoleArn
-}
-
-output "taskRoleArn" {
-  description = "Deprecated: use task_role_arn"
-  value       = module.ecs.taskRoleArn
-}
-
-output "cloudfront_s3-admin-front_domain" {
-  description = "Deprecated: use cloudfront_domain_name"
-  value       = module.frontend.cloudfront_domain
-}
