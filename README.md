@@ -27,7 +27,11 @@ take longest to get right are wired together here already:
 - **The ALB cannot be reached around CloudFront.** It accepts 443 only from
   the CloudFront origin-facing prefix list and forwards only requests that
   carry a secret origin header.
-- **Security response headers.** CloudFront enforces security headers (HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy) on all responses from the distribution. A Content-Security-Policy is intentionally excluded as it is application-specific and must be managed by the application itself.
+- **Security response headers.** CloudFront enforces HSTS with
+  `include_subdomains = true` (preload is disabled), X-Content-Type-Options,
+  X-Frame-Options: DENY and Referrer-Policy on SPA and static-file responses.
+  A Content-Security-Policy is intentionally excluded as it is
+  application-specific and must be managed by the application itself.
 - **No database password in Terraform state.** RDS generates and rotates the
   master password in Secrets Manager; the task receives only the secret ARN.
 - **Checked on every pull request.** CI runs `terraform fmt`, `validate`
