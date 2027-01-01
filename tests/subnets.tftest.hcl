@@ -12,15 +12,25 @@ run "defaults_pass" {
   command = plan
 }
 
+# The mismatch runs set all three lists, so a local terraform.tfvars cannot
+# change the counts they compare.
 run "private_mismatch_fails" {
   command = plan
-  variables { private_subnets = ["10.0.0.0/20", "10.0.32.0/20", "10.0.64.0/20", "10.0.96.0/20"] }
+  variables {
+    availability_zones = ["us-west-2a", "us-west-2b", "us-west-2c"]
+    private_subnets    = ["10.0.0.0/20", "10.0.32.0/20", "10.0.64.0/20", "10.0.96.0/20"]
+    public_subnets     = ["10.0.16.0/20", "10.0.48.0/20", "10.0.80.0/20"]
+  }
   expect_failures = [var.private_subnets]
 }
 
 run "public_mismatch_fails" {
   command = plan
-  variables { public_subnets = ["10.0.16.0/20", "10.0.48.0/20"] }
+  variables {
+    availability_zones = ["us-west-2a", "us-west-2b", "us-west-2c"]
+    private_subnets    = ["10.0.0.0/20", "10.0.32.0/20", "10.0.64.0/20"]
+    public_subnets     = ["10.0.16.0/20", "10.0.48.0/20"]
+  }
   expect_failures = [var.public_subnets]
 }
 
