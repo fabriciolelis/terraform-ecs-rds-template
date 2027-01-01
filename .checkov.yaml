@@ -19,6 +19,7 @@ skip-check:
   - CKV_AWS_150  # ALB deletion protection blocks `terraform destroy` on short-lived environments
   - CKV_AWS_157  # Multi-AZ RDS is a variable (multi_az), off by default for cost
   - CKV_AWS_118  # Enhanced monitoring is a variable (monitoring_interval), off by default for cost
+  - CKV_AWS_65   # Container Insights is a variable (container_insights), off by default for cost
   - CKV_AWS_144  # Cross-region replication is out of scope for a frontend bucket rebuilt by CI
   - CKV_AWS_21   # Frontend bucket contents are build output, redeployed from source
   - CKV2_AWS_61  # No lifecycle rules needed for a bucket of build output
@@ -42,4 +43,3 @@ skip-check:
   - CKV_AWS_18   # S3 access logs
   - CKV_AWS_129  # RDS log exports to CloudWatch
   - CKV2_AWS_69  # Require TLS to RDS (require_secure_transport)
-  - CKV_AWS_65   # ECS Container Insights
