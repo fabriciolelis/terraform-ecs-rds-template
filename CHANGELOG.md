@@ -19,7 +19,7 @@ All notable changes to this template are listed here. The format follows
 - `ci-ok` CI job that passes only when every other job succeeds, so the branch
   ruleset requires one check name that doesn't change when the Terraform
   version in the matrix is bumped.
-- CloudFront response headers policy (CKV2_AWS_32).
+- CloudFront response headers policy ([#9](https://github.com/fabriciolelis/terraform-ecs-rds-template/issues/9); CKV2_AWS_32).
 
 ### Changed
 
