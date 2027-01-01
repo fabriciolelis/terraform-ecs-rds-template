@@ -12,12 +12,14 @@ admin_front_bucket         = "app-example-com-frontend"
 alb_certificate_arn        = "arn:aws:acm:us-west-2:111122223333:certificate/00000000-0000-0000-0000-000000000000"
 cloudfront_certificate_arn = "arn:aws:acm:us-east-1:111122223333:certificate/00000000-0000-0000-0000-000000000000"
 
-# Application secrets, read by the task at start-up.
-secrets_arn = ["arn:aws:secretsmanager:us-west-2:111122223333:secret:demo-app"]
+# Application secrets, read by the task at start-up. Use the full ARN, with the
+# six random characters AWS adds to the end:
+#   aws secretsmanager describe-secret --secret-id demo-app --query ARN --output text
+secrets_arn = ["arn:aws:secretsmanager:us-west-2:111122223333:secret:demo-app-AbCdEf"]
 secrets_values = [
   {
     name      = "API_KEY"
-    valueFrom = "arn:aws:secretsmanager:us-west-2:111122223333:secret:demo-app:API_KEY::"
+    valueFrom = "arn:aws:secretsmanager:us-west-2:111122223333:secret:demo-app-AbCdEf:API_KEY::"
   }
 ]
 
