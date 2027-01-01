@@ -30,6 +30,7 @@ skip-check:
   - CKV_AWS_338  # Retention is a variable (log_retention_days), 90 days by default
   - CKV_AWS_310  # Single-origin distribution; failover needs a second bucket
   - CKV_AWS_374  # Geo restriction is a business decision, not a default
+  - CKV_AWS_259  # HSTS is set without preload, because leaving the preload list is slow
   - CKV_AWS_161  # Application reads credentials from Secrets Manager, not IAM auth
 
   # --- Roadmap (see "Known gaps" in the README) ----------------------------

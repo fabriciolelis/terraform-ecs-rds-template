@@ -21,6 +21,10 @@ All notable changes to this template are listed here. The format follows
   version in the matrix is bumped.
 - CloudFront response headers policy
   ([#9](https://github.com/fabriciolelis/terraform-ecs-rds-template/issues/9); CKV2_AWS_32).
+  **Existing stacks:** browsers will require HTTPS for the frontend domain and
+  all its subdomains for a year after a visit, so check that every subdomain
+  supports HTTPS before upgrading. Other sites, and your own pages, can no
+  longer show the frontend in an iframe.
 - `container_insights` input to enable ECS Container Insights, off by default
   because it adds CloudWatch cost (#12). The cluster now always sets
   `containerInsights` instead of inheriting the account default.

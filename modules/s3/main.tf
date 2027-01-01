@@ -92,7 +92,7 @@ resource "aws_cloudfront_function" "spa_fallback" {
 }
 
 resource "aws_cloudfront_response_headers_policy" "security_headers" {
-  name = "${var.bucket_name}-security-headers"
+  name = "${replace(var.bucket_name, "/[^a-zA-Z0-9_-]/", "-")}-security-headers"
 
   security_headers_config {
     strict_transport_security {
@@ -193,11 +193,11 @@ resource "aws_cloudfront_distribution" "root_s3_distribution" {
   # paths such as /api/report.csv still reach the load balancer. A missing
   # file returns the bucket's own 403 rather than the app shell.
   ordered_cache_behavior {
-    path_pattern           = "*.*"
-    allowed_methods        = ["GET", "HEAD"]
-    cached_methods         = ["GET", "HEAD"]
-    target_origin_id       = "s3-${var.bucket_name}"
-    cache_policy_id        = data.aws_cloudfront_cache_policy.caching_optimized.id
+    path_pattern               = "*.*"
+    allowed_methods            = ["GET", "HEAD"]
+    cached_methods             = ["GET", "HEAD"]
+    target_origin_id           = "s3-${var.bucket_name}"
+    cache_policy_id            = data.aws_cloudfront_cache_policy.caching_optimized.id
     response_headers_policy_id = aws_cloudfront_response_headers_policy.security_headers.id
     viewer_protocol_policy     = "redirect-to-https"
   }
