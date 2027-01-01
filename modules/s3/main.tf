@@ -91,6 +91,33 @@ resource "aws_cloudfront_function" "spa_fallback" {
   EOT
 }
 
+resource "aws_cloudfront_response_headers_policy" "security_headers" {
+  name = "${var.bucket_name}-security-headers"
+
+  security_headers_config {
+    strict_transport_security {
+      access_control_max_age_sec = 31536000
+      include_subdomains         = true
+      preload                    = false
+      override                   = true
+    }
+
+    content_type_options {
+      override = true
+    }
+
+    frame_options {
+      frame_option = "DENY"
+      override     = true
+    }
+
+    referrer_policy {
+      referrer_policy = "strict-origin-when-cross-origin"
+      override        = true
+    }
+  }
+}
+
 resource "aws_cloudfront_distribution" "root_s3_distribution" {
 
   origin {
@@ -171,7 +198,8 @@ resource "aws_cloudfront_distribution" "root_s3_distribution" {
     cached_methods         = ["GET", "HEAD"]
     target_origin_id       = "s3-${var.bucket_name}"
     cache_policy_id        = data.aws_cloudfront_cache_policy.caching_optimized.id
-    viewer_protocol_policy = "redirect-to-https"
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.security_headers.id
+    viewer_protocol_policy     = "redirect-to-https"
   }
 
   restrictions {
