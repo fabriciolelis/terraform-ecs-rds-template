@@ -91,6 +91,33 @@ resource "aws_cloudfront_function" "spa_fallback" {
   EOT
 }
 
+resource "aws_cloudfront_response_headers_policy" "security_headers" {
+  name = "${replace(var.bucket_name, "/[^a-zA-Z0-9_-]/", "-")}-security-headers"
+
+  security_headers_config {
+    strict_transport_security {
+      access_control_max_age_sec = 31536000
+      include_subdomains         = true
+      preload                    = false
+      override                   = true
+    }
+
+    content_type_options {
+      override = true
+    }
+
+    frame_options {
+      frame_option = "DENY"
+      override     = true
+    }
+
+    referrer_policy {
+      referrer_policy = "strict-origin-when-cross-origin"
+      override        = true
+    }
+  }
+}
+
 resource "aws_cloudfront_distribution" "root_s3_distribution" {
 
   origin {
@@ -127,11 +154,12 @@ resource "aws_cloudfront_distribution" "root_s3_distribution" {
   # router can resolve them in the browser. Caching is off for the same reason
   # as the /index.html behaviour below.
   default_cache_behavior {
-    allowed_methods        = ["GET", "HEAD"]
-    cached_methods         = ["GET", "HEAD"]
-    target_origin_id       = "s3-${var.bucket_name}"
-    cache_policy_id        = data.aws_cloudfront_cache_policy.caching_disabled.id
-    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods            = ["GET", "HEAD"]
+    cached_methods             = ["GET", "HEAD"]
+    target_origin_id           = "s3-${var.bucket_name}"
+    cache_policy_id            = data.aws_cloudfront_cache_policy.caching_disabled.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.security_headers.id
+    viewer_protocol_policy     = "redirect-to-https"
 
     function_association {
       event_type   = "viewer-request"
@@ -142,12 +170,13 @@ resource "aws_cloudfront_distribution" "root_s3_distribution" {
   # The shell must never be cached at the edge: a stale copy points at asset
   # filenames the next deploy has already replaced.
   ordered_cache_behavior {
-    path_pattern           = "/index.html"
-    allowed_methods        = ["GET", "HEAD"]
-    cached_methods         = ["GET", "HEAD"]
-    target_origin_id       = "s3-${var.bucket_name}"
-    cache_policy_id        = data.aws_cloudfront_cache_policy.caching_disabled.id
-    viewer_protocol_policy = "redirect-to-https"
+    path_pattern               = "/index.html"
+    allowed_methods            = ["GET", "HEAD"]
+    cached_methods             = ["GET", "HEAD"]
+    target_origin_id           = "s3-${var.bucket_name}"
+    cache_policy_id            = data.aws_cloudfront_cache_policy.caching_disabled.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.security_headers.id
+    viewer_protocol_policy     = "redirect-to-https"
   }
 
   ordered_cache_behavior {
@@ -164,12 +193,13 @@ resource "aws_cloudfront_distribution" "root_s3_distribution" {
   # paths such as /api/report.csv still reach the load balancer. A missing
   # file returns the bucket's own 403 rather than the app shell.
   ordered_cache_behavior {
-    path_pattern           = "*.*"
-    allowed_methods        = ["GET", "HEAD"]
-    cached_methods         = ["GET", "HEAD"]
-    target_origin_id       = "s3-${var.bucket_name}"
-    cache_policy_id        = data.aws_cloudfront_cache_policy.caching_optimized.id
-    viewer_protocol_policy = "redirect-to-https"
+    path_pattern               = "*.*"
+    allowed_methods            = ["GET", "HEAD"]
+    cached_methods             = ["GET", "HEAD"]
+    target_origin_id           = "s3-${var.bucket_name}"
+    cache_policy_id            = data.aws_cloudfront_cache_policy.caching_optimized.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.security_headers.id
+    viewer_protocol_policy     = "redirect-to-https"
   }
 
   restrictions {
