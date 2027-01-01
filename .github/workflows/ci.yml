@@ -60,6 +60,10 @@ jobs:
       - name: terraform validate
         run: terraform validate -no-color
 
+      # Plan-only with a mocked AWS provider, so it needs no credentials.
+      - name: terraform test
+        run: terraform test -no-color
+
   tflint:
     name: tflint
     runs-on: ubuntu-latest

@@ -25,6 +25,7 @@ All notable changes to this template are listed here. The format follows
   **Existing stacks:** if Container Insights is on by default in your account,
   set `container_insights = true` before upgrading, or the plan turns it off.
 - Add native Terraform regression tests for subnet count validation against availability zones using a mocked AWS provider.
+- CI runs `terraform test` on both Terraform versions in the matrix.
 
 ### Changed
 
