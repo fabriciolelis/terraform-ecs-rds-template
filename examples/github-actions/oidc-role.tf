@@ -70,9 +70,15 @@ data "aws_iam_policy_document" "trust_deploy" {
 }
 
 resource "aws_iam_role" "plan" {
-  name                 = "${var.name}-github-plan"
+  name                 = "${var.name}-github-plan-${var.environment}"
   assume_role_policy   = data.aws_iam_policy_document.trust_plan.json
   max_session_duration = 3600
+
+  # A new name would replace the role and change AWS_PLAN_ROLE_ARN. Existing
+  # roles keep the name they were created with.
+  lifecycle {
+    ignore_changes = [name]
+  }
 }
 
 resource "aws_iam_role_policy_attachment" "plan_read_only" {
@@ -109,9 +115,15 @@ resource "aws_iam_role_policy" "plan_state" {
 }
 
 resource "aws_iam_role" "deploy" {
-  name                 = "${var.name}-github-deploy"
+  name                 = "${var.name}-github-deploy-${var.environment}"
   assume_role_policy   = data.aws_iam_policy_document.trust_deploy.json
   max_session_duration = 3600
+
+  # A new name would replace the role and change AWS_DEPLOY_ROLE_ARN. Existing
+  # roles keep the name they were created with.
+  lifecycle {
+    ignore_changes = [name]
+  }
 }
 
 resource "aws_iam_role_policy_attachment" "deploy_infra" {

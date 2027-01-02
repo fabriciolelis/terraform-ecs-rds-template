@@ -14,8 +14,8 @@ into your own repository and follow the steps below.
 
 | Role | Trusted subject | Permissions |
 | --- | --- | --- |
-| `<name>-github-plan` | `repo:<owner>/<repo>:pull_request` | `ReadOnlyAccess`, plus the state object and its lock |
-| `<name>-github-deploy` | `repo:<owner>/<repo>:environment:production` | `infra_policy_arns` (default `AdministratorAccess`), plus a scoped policy for the app deploy and the state |
+| `<name>-github-plan-<environment>` | `repo:<owner>/<repo>:pull_request` | `ReadOnlyAccess`, plus the state object and its lock |
+| `<name>-github-deploy-<environment>` | `repo:<owner>/<repo>:environment:production` | `infra_policy_arns` (default `AdministratorAccess`), plus a scoped policy for the app deploy and the state |
 
 Pull requests from forks receive no OIDC token, so they cannot assume either
 role. Pull requests from branches of the repository can, and they run the
@@ -62,10 +62,15 @@ the infra policy does not break deploys.
    ```bash
    terraform init \
      -backend-config="bucket=your-terraform-state" \
-     -backend-config="key=ecs-rds/github-roles.tfstate" \
+     -backend-config="key=ecs-rds/github-roles-prod.tfstate" \
      -backend-config="region=us-west-2"
    terraform apply
    ```
+
+   Include the environment in the state key (such as `ecs-rds/github-roles-prod.tfstate`)
+   so each environment keeps its own state. If you already applied this example
+   earlier, keep your current state key so Terraform keeps managing your existing
+   roles in place.
 
 3. **Create the `production` environment** in the repository settings. If you
    name it differently, set `deploy_environment` in step 2 and change

@@ -7,6 +7,17 @@ All notable changes to this template are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `examples/github-actions`: include `environment` in the `plan` and `deploy`
+  IAM role names (`<name>-github-plan-<environment>`,
+  `<name>-github-deploy-<environment>`) and document an environment-scoped
+  state key so multiple environments of one stack can share an AWS account
+  without role-name collisions (#57).
+  **Existing roles:** both resources set `lifecycle { ignore_changes = [name] }`,
+  so a plan on roles that already exist replaces nothing and keeps
+  `AWS_PLAN_ROLE_ARN` and `AWS_DEPLOY_ROLE_ARN` unchanged.
+
 ## [2.0.1] - 2027-01-02
 
 ### Fixed
