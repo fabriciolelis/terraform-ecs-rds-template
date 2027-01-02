@@ -7,6 +7,8 @@ All notable changes to this template are listed here. The format follows
 
 ## [Unreleased]
 
+## [2.0.1] - 2027-01-02
+
 ### Fixed
 
 - Two environments of one stack can share an AWS account, and two stacks with
@@ -17,6 +19,16 @@ All notable changes to this template are listed here. The format follows
   replaced. Only the `Name` tag of the subnet group changes. If you copied
   `examples/github-actions` and take its new version, keep the old role names
   in the `PassTaskRoles` statement of `oidc-role.tf`.
+
+### Deprecated
+
+- The container environment variable `AWS_CLOUD_WATCH_STREAM` and the
+  `WriteOwnLogs` statement of the task role will be removed in 3.0.0 (#28).
+  The variable has always held the value of `app_bucket`, not a log stream.
+  Both still work in this version. Logs written to stdout and stderr still
+  reach CloudWatch after the removal, because the `awslogs` driver uses the
+  execution role. An application that calls the CloudWatch Logs API itself
+  will need its own permission.
 
 ## [2.0.0] - 2027-01-01
 
@@ -147,6 +159,7 @@ the first tag that includes them is `v2.0.0`.
   `cloudfront_s3-admin-front_domain`. They still work and will be removed in
   the next major release.
 
-[Unreleased]: https://github.com/fabriciolelis/terraform-ecs-rds-template/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/fabriciolelis/terraform-ecs-rds-template/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/fabriciolelis/terraform-ecs-rds-template/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/fabriciolelis/terraform-ecs-rds-template/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/fabriciolelis/terraform-ecs-rds-template/releases/tag/v1.0.0

@@ -80,6 +80,7 @@ module "ecs" {
     { name  = "AWS_BUCKET_NAME",
       value = var.app_bucket
     },
+    # Deprecated, removed in 3.0.0: it holds the bucket name, not a log stream.
     { name  = "AWS_CLOUD_WATCH_STREAM",
       value = var.app_bucket
     },
