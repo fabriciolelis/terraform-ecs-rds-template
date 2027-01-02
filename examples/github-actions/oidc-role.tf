@@ -167,9 +167,11 @@ data "aws_iam_policy_document" "app_deploy" {
   statement {
     sid     = "PassTaskRoles"
     actions = ["iam:PassRole"]
+    # A stack created with 2.0.0 or earlier keeps its role names without the
+    # environment. Drop "-${var.environment}" from both lines for it.
     resources = [
-      "arn:aws:iam::${local.account_id}:role/${var.name}-ecsTaskExecutionRole",
-      "arn:aws:iam::${local.account_id}:role/${var.name}-ecsTaskRole",
+      "arn:aws:iam::${local.account_id}:role/${var.name}-ecsTaskExecutionRole-${var.environment}",
+      "arn:aws:iam::${local.account_id}:role/${var.name}-ecsTaskRole-${var.environment}",
     ]
 
     condition {

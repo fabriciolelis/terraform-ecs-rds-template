@@ -1,5 +1,5 @@
 resource "aws_iam_role" "ecs_task_execution_role" {
-  name = "${var.name}-ecsTaskExecutionRole"
+  name = "${var.name}-ecsTaskExecutionRole-${var.environment}"
 
   assume_role_policy = <<EOF
 {
@@ -16,10 +16,15 @@ resource "aws_iam_role" "ecs_task_execution_role" {
   ]
 }
 EOF
+
+  # A new name would replace the role. A stack that exists keeps the one it has.
+  lifecycle {
+    ignore_changes = [name]
+  }
 }
 
 resource "aws_iam_role" "ecs_task_role" {
-  name = "${var.name}-ecsTaskRole"
+  name = "${var.name}-ecsTaskRole-${var.environment}"
 
   assume_role_policy = <<EOF
 {
@@ -36,10 +41,15 @@ resource "aws_iam_role" "ecs_task_role" {
   ]
 }
 EOF
+
+  # A new name would replace the role. A stack that exists keeps the one it has.
+  lifecycle {
+    ignore_changes = [name]
+  }
 }
 
 resource "aws_iam_policy" "secrets" {
-  name        = "${var.name}-task-policy-secrets"
+  name        = "${var.name}-task-policy-secrets-${var.environment}"
   description = "Policy that allows access to the secrets we created"
 
   policy = <<EOF
@@ -57,6 +67,11 @@ resource "aws_iam_policy" "secrets" {
     ]
 }
 EOF
+
+  # A new name would replace the policy. A stack that exists keeps the one it has.
+  lifecycle {
+    ignore_changes = [name]
+  }
 }
 
 resource "aws_iam_role_policy_attachment" "ecs-task-execution-role-policy-attachment" {
