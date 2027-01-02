@@ -95,6 +95,8 @@ data "aws_iam_policy_document" "task" {
     resources = var.container_secrets_arns
   }
 
+  # Deprecated, removed in 3.0.0. The awslogs driver uses the execution role;
+  # only an application that calls the CloudWatch Logs API needs this.
   statement {
     sid    = "WriteOwnLogs"
     effect = "Allow"
